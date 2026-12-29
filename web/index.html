@@ -3,60 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CloudDroid — MuMu-Style Web Android Player</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Crect x='9' y='5' width='14' height='22' rx='3' stroke='%2310b981' stroke-width='2.2' fill='none'/%3E%3Ccircle cx='16' cy='23' r='1.3' fill='%2310b981'/%3E%3C/svg%3E" />
+  <title>CloudDroid — MuMu Web Player</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cpath d='M11 9l12 7-12 7V9z' fill='%23052e16'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- MuMu-Style Top Title + Multi-Instance Bar -->
+    <!-- MuMu Player 12 Style Top Window Bar -->
     <header class="topbar">
       <div class="top-left">
-        <div class="brand">
+        <div class="brand" title="CloudDroid MuMu Web Player">
           <span class="brand-logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
-              <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-              <circle cx="12" cy="18" r="0.9" fill="currentColor" />
-            </svg>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5v-15z"/></svg>
           </span>
           <strong>CloudDroid</strong>
         </div>
 
+        <!-- Multi-instance / App Tabs (MuMu style) -->
         <div class="inst-tabs" id="instance-tabs" role="tablist" aria-label="Android instances"></div>
-        <button id="btn-add-instance" class="inst-add" title="Add new Android instance">+</button>
+        <button id="btn-add-instance" class="inst-add" title="New instance tab">+</button>
+        <div class="app-tabs" id="pv-app-tabs" aria-label="Open Android apps"></div>
       </div>
 
       <div class="top-mid">
-        <span id="status-pill" class="pill pill-idle">
+        <span id="status-pill" class="pill status-preview">
           <span class="dot"></span>
-          <span id="status-text">Ready</span>
+          <span id="status-text">UI Preview</span>
         </span>
         <select id="device-select" class="sel" aria-label="Select ADB device" hidden></select>
         <span id="stream-metrics" class="metric" hidden>0 fps</span>
       </div>
 
       <div class="top-actions">
-        <button id="btn-ig-top" class="btn btn-sm btn-ig" title="Launch Instagram (phone mode)">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
-          </svg>
-          <span>Instagram</span>
-        </button>
-        <button id="btn-store-top" class="btn btn-sm btn-emerald">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 3.5l14 8.5-14 8.5V3.5z"/></svg>
-          <span>Play Store</span>
-        </button>
-        <button id="btn-preview-toggle" class="btn btn-sm btn-ghost">Preview</button>
-        <button id="btn-drawer-toggle" class="btn btn-sm btn-ghost">Menu</button>
+        <button id="btn-mode-phone" class="btn btn-xs btn-ghost" title="Switch to Phone 9:16 (Instagram)">Phone</button>
+        <button id="btn-mode-game" class="btn btn-xs btn-emerald" title="Switch to MuMu Desktop / Game 16:9">Desktop</button>
+        <button id="btn-ig-top" class="btn btn-xs btn-ig" title="Open Instagram">IG</button>
+        <button id="btn-store-top" class="btn btn-xs btn-ghost" title="Play Store panel">Store</button>
+        <button id="btn-preview-toggle" class="btn btn-xs btn-ghost" hidden>Preview</button>
+        <button id="btn-drawer-toggle" class="btn btn-xs btn-ghost" title="Inspector (ADB, Logs, APK)">Menu</button>
       </div>
     </header>
 
     <main class="main">
-      <section class="stage" id="stage">
-        <div class="stage-aura" aria-hidden="true"></div>
-
+      <!-- MuMu Main Window Area -->
+      <section class="stage stage-mumu" id="stage">
         <!-- Floating Macro Recorder Bar -->
         <div class="float-bar" id="macro-bar" hidden>
           <span class="fb-title">Macro</span>
@@ -64,94 +54,86 @@
           <button id="btn-macro-stop" class="btn btn-xs btn-ghost" disabled>■ Stop</button>
           <button id="btn-macro-play" class="btn btn-xs btn-emerald">▶ Play</button>
           <button id="btn-macro-loop" class="btn btn-xs btn-ghost">↻ Loop</button>
-          <button id="btn-macro-reels" class="btn btn-xs btn-outline" title="Load Instagram Reels auto-scroll macro">Reels Scroll</button>
+          <button id="btn-macro-reels" class="btn btn-xs btn-outline">Reels Scroll</button>
           <button id="btn-macro-clear" class="btn btn-xs btn-ghost">Clear</button>
           <span id="macro-info" class="mono dim">0 steps</span>
-          <button id="btn-macro-close" class="fb-x" title="Hide macro bar">×</button>
+          <button id="btn-macro-close" class="fb-x" title="Close">×</button>
         </div>
 
         <!-- Floating Keymap Toolbar -->
         <div class="float-bar" id="keymap-bar" hidden>
           <span class="fb-title">Keymap</span>
           <button id="btn-km-edit" class="btn btn-xs btn-primary">Edit Keys</button>
-          <button id="btn-km-ig" class="btn btn-xs btn-outline">Instagram Preset</button>
+          <button id="btn-km-ig" class="btn btn-xs btn-outline">Instagram Keys</button>
           <button id="btn-km-game" class="btn btn-xs btn-outline">WASD Game</button>
           <button id="btn-km-clear" class="btn btn-xs btn-ghost">Clear</button>
-          <span id="km-hint" class="dim">Active — press bound keys</span>
-          <button id="btn-km-close" class="fb-x" title="Hide keymap bar">×</button>
+          <span id="km-hint" class="dim">0 keys active</span>
+          <button id="btn-km-close" class="fb-x" title="Close">×</button>
         </div>
 
-        <div class="cluster">
-          <div class="phone-col">
-            <div class="bezel" id="device-bezel">
-              <div class="bezel-notch" aria-hidden="true"><span class="speaker"></span><span class="cam"></span></div>
-              <div class="viewport" id="screen-viewport">
-                <canvas id="emulator-canvas" width="540" height="960" tabindex="0" aria-label="Android screen"></canvas>
-                <div id="preview-root" class="pv-root" hidden></div>
-                <div id="touch-layer" class="touch-layer" aria-hidden="true"></div>
-                <div id="keymap-layer" class="keymap-layer" hidden></div>
+        <!-- Full-Bleed Android Window + Slim Docked Right Rail -->
+        <div class="mumu-frame" id="mumu-frame">
+          <div class="viewport mumu-desktop" id="screen-viewport">
+            <canvas id="emulator-canvas" width="1280" height="720" tabindex="0" aria-label="Android screen"></canvas>
+            <div id="preview-root" class="pv-root"></div>
+            <div id="touch-layer" class="touch-layer" aria-hidden="true"></div>
+            <div id="keymap-layer" class="keymap-layer" hidden></div>
 
-                <!-- Hero Empty State -->
-                <div id="empty-overlay" class="empty">
-                  <div class="hero-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <rect x="6" y="2" width="12" height="20" rx="2.8" />
-                      <path d="M9.5 11.5l1.9 1.9 3.6-3.9" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M10.5 18.2h3" stroke-linecap="round" />
-                    </svg>
-                  </div>
-                  <h1 class="hero-title">CloudDroid</h1>
-                  <p class="hero-sub">MuMu-style web Android player — phone mode for Instagram, landscape mode for games.</p>
-                  <div class="hero-chips">
-                    <span>Phone &amp; Game</span>
-                    <span>WASD + Macro</span>
-                    <span>Play Store</span>
-                  </div>
-                  <div class="empty-btns">
-                    <button id="btn-start-preview" class="btn btn-lg btn-emerald">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8V4z"/></svg>
-                      Launch Android Preview
-                    </button>
-                    <button id="btn-open-ig-empty" class="btn btn-lg btn-ig">
-                      Open Instagram (Phone)
-                    </button>
-                    <button id="btn-open-connect" class="btn btn-sm btn-outline">
-                      Connect Real Android (ADB)
-                    </button>
-                  </div>
-                  <small class="hero-hint">Drag &amp; drop any <code>.apk</code> onto this screen once connected.</small>
-                </div>
-
-                <div id="drop-overlay" class="drop-ov" hidden>
-                  <div>Drop <code>.apk</code> to install</div>
-                </div>
-
-                <div id="preview-banner" class="pv-banner" hidden>
-                  PREVIEW MODE · Simulated Desktop (connect ADB for real Android APKs)
-                </div>
+            <div id="empty-overlay" class="empty" hidden>
+              <h1 class="hero-title">CloudDroid</h1>
+              <p class="hero-sub">Click below to launch the desktop or connect real Android via ADB.</p>
+              <div class="empty-btns">
+                <button id="btn-start-preview" class="btn btn-lg btn-emerald">Launch Desktop</button>
+                <button id="btn-open-ig-empty" class="btn btn-sm btn-ig">Open Instagram</button>
+                <button id="btn-open-connect" class="btn btn-sm btn-outline">Connect ADB</button>
               </div>
-              <div class="bezel-home-bar" aria-hidden="true"></div>
             </div>
 
-            <div class="navbar" role="group" aria-label="Android navigation">
-              <button class="icon-btn" data-key="BACK" title="Back (Esc)">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-              <button class="icon-btn" data-key="HOME" title="Home">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="6"/></svg>
-              </button>
-              <button class="icon-btn" data-key="APP_SWITCH" title="Recents">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
-              </button>
+            <div id="drop-overlay" class="drop-ov" hidden>
+              <div>Drop <code>.apk</code> to install on Android</div>
+            </div>
+
+            <div id="preview-banner" class="pv-banner">
+              UI Preview · Connect ADB (Menu → Connect) for real APKs
             </div>
           </div>
 
-          <!-- MuMu-Style Floating Right Sidebar Toolbar -->
-          <aside class="rail" aria-label="MuMu player toolbar">
-            <button class="rail-btn" data-key="POWER" title="Power">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0" stroke-linecap="round"/></svg>
-              <span>Power</span>
+          <!-- Slim Docked MuMu Right Toolbar -->
+          <aside class="rail" aria-label="MuMu toolbar">
+            <button class="rail-btn" data-key="HOME" title="Home">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9z" stroke-linejoin="round"/></svg>
+              <span>Home</span>
             </button>
+            <button class="rail-btn" data-key="BACK" title="Back (Esc)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Back</span>
+            </button>
+            <button class="rail-btn" data-key="APP_SWITCH" title="Recent Apps">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              <span>Apps</span>
+            </button>
+            <div class="rail-sep"></div>
+            <button id="btn-toggle-keymap" class="rail-btn" title="WASD / Tap Keymapping">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h2M10 10h2M14 10h2M7 14h10" stroke-linecap="round"/></svg>
+              <span>Keys</span>
+            </button>
+            <button id="btn-toggle-macro" class="rail-btn" title="Macro / Auto-tap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+              <span>Macro</span>
+            </button>
+            <button id="btn-rotate" class="rail-btn" title="Rotate Desktop / Phone">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Rotate</span>
+            </button>
+            <button id="btn-apk-rail" class="rail-btn" title="Install APK">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>APK</span>
+            </button>
+            <button id="btn-screenshot" class="rail-btn" title="Screenshot">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2h6l2 2h3v11H4V8z"/><circle cx="12" cy="13.5" r="3"/></svg>
+              <span>Shot</span>
+            </button>
+            <div class="rail-sep"></div>
             <button class="rail-btn" data-key="VOLUME_UP" title="Volume Up">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
               <span>Vol+</span>
@@ -160,59 +142,39 @@
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14" stroke-linecap="round"/></svg>
               <span>Vol−</span>
             </button>
-            <div class="rail-sep"></div>
-            <button id="btn-rotate" class="rail-btn" title="Switch Phone (9:16) / Game (16:9)">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Rotate</span>
-            </button>
-            <button id="btn-toggle-keymap" class="rail-btn" title="WASD / Tap Keymapping">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h2M10 10h2M14 10h2M18 10h0M7 14h10" stroke-linecap="round"/></svg>
-              <span>Keymap</span>
-            </button>
-            <button id="btn-toggle-macro" class="rail-btn" title="Macro / Auto-tap recorder">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-              <span>Macro</span>
-            </button>
-            <button id="btn-apk-rail" class="rail-btn" title="Install APK file">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>APK</span>
-            </button>
-            <button id="btn-screenshot" class="rail-btn" title="Screenshot">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2h6l2 2h3v11H4V8z"/><circle cx="12" cy="13.5" r="3"/></svg>
-              <span>Shot</span>
+            <button class="rail-btn" data-key="POWER" title="Power">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8M6.6 6.6a8 8 0 1 0 10.8 0" stroke-linecap="round"/></svg>
+              <span>Power</span>
             </button>
             <button id="btn-fullscreen" class="rail-btn" title="Fullscreen">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Full</span>
             </button>
-            <div class="rail-sep"></div>
-            <button id="btn-open-settings" class="rail-btn" title="FPS, Resolution &amp; DPI settings">
+            <button id="btn-open-settings" class="rail-btn" title="FPS, Resolution &amp; DPI">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-1.9 1.9-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V20h-2.7v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-1.9-1.9.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4v-2.7h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 1.9-1.9.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V4h2.7v.1a1.6 1.6 0 0 0 1 1.5h.1a1.6 1.6 0 0 0 1.8-.3l.1-.1 1.9 1.9-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H20v2.7h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
               <span>Tune</span>
             </button>
           </aside>
         </div>
 
-        <!-- Bottom Status + Mode Strip -->
-        <div class="bar">
-          <div class="mode-seg">
-            <button id="btn-mode-phone" class="seg-btn active" title="Phone portrait (best for Instagram)">Phone</button>
-            <button id="btn-mode-game" class="seg-btn" title="Landscape tablet (best for games)">Game</button>
+        <!-- Subtle Slim Bottom Status Bar -->
+        <footer class="bottom-strip">
+          <div class="bs-left">
+            <span class="mono dim">Android 13 · MuMu Web</span>
+            <span id="res-label" class="mono dim">1280×720 · 240dpi</span>
           </div>
-          <select id="stream-mode" class="sel" aria-label="Stream mode">
-            <option value="screencap" selected>PNG (Lite)</option>
-            <option value="h264">H.264</option>
-          </select>
-          <label class="fps-wrap">
-            <span>FPS</span>
-            <input id="stream-fps" type="range" min="2" max="30" value="8" />
-            <span id="stream-fps-val" class="mono">8</span>
-          </label>
-          <span id="res-label" class="mono dim">540×960 · 240dpi</span>
-          <button id="btn-lite-res" class="seg-btn" title="Toggle 540×960 Lite mode">540p</button>
-        </div>
+          <div class="bs-right">
+            <select id="stream-mode" class="sel sel-xs" aria-label="Stream mode">
+              <option value="screencap" selected>PNG (Lite)</option>
+              <option value="h264">H.264</option>
+            </select>
+            <label class="fps-wrap"><span>FPS</span><input id="stream-fps" type="range" min="2" max="30" value="15" /><span id="stream-fps-val" class="mono">15</span></label>
+            <button id="btn-lite-res" class="seg-btn" title="Toggle 540p Lite resolution">540p</button>
+          </div>
+        </footer>
       </section>
 
+      <!-- Inspector Drawer (Hidden by Default) -->
       <aside class="drawer collapsed" id="inspector">
         <nav class="tabs" role="tablist">
           <button class="tab active" data-tab="store">Play Store</button>
@@ -223,10 +185,7 @@
 
         <div class="panel active" id="tab-store">
           <div class="card">
-            <div class="card-head">
-              <h3>Store Status</h3>
-              <button id="btn-store-refresh" class="btn btn-xs btn-ghost">Check</button>
-            </div>
+            <div class="card-head"><h3>Store Status</h3><button id="btn-store-refresh" class="btn btn-xs btn-ghost">Check</button></div>
             <div class="store-badges">
               <span id="badge-play" class="tag">Google Play: —</span>
               <span id="badge-gms" class="tag">GMS: —</span>
@@ -245,12 +204,12 @@
               <button id="btn-open-play-web" class="btn btn-sm btn-outline flex-1">Browse Google Play Web</button>
               <button id="btn-install-ig-store" class="btn btn-sm btn-ig flex-1">Get Instagram</button>
             </div>
-            <p class="muted">Real APK installs from Google Play require a connected Android backend (Codespaces <code>--playstore</code> or ReDroid + Aurora/GApps). On GitHub Pages alone, Play Store opens the official web catalog in phone size.</p>
+            <p class="muted">Real APK installs from Google Play require a connected Android backend (Codespaces <code>--playstore</code> or ReDroid + Aurora/GApps).</p>
           </div>
 
           <div class="card">
             <h3>1-Click Lightweight Stores</h3>
-            <p class="muted">Downloads straight from official F-Droid HTTPS servers onto your connected Android device.</p>
+            <p class="muted">Downloads straight from official F-Droid servers onto your connected Android.</p>
             <div class="row">
               <button id="btn-install-aurora" class="btn btn-sm btn-primary flex-1">Install Aurora Store</button>
               <button id="btn-install-fdroid" class="btn btn-sm btn-ghost flex-1">Install F-Droid</button>
@@ -277,8 +236,8 @@
 
         <div class="panel" id="tab-connect">
           <div class="card">
-            <h3>1. Connect Backend Bridge</h3>
-            <p class="muted">Paste your free Cloudflare Tunnel or Codespaces URL for real Android + native Instagram app.</p>
+            <h3>1. Connect Real Android Backend</h3>
+            <p class="muted">Paste your free Cloudflare Tunnel or Codespaces URL for real Android APKs &amp; native Instagram.</p>
             <input id="backend-url" type="url" placeholder="https://xxx.trycloudflare.com (blank = same origin)" />
             <input id="backend-token" type="password" placeholder="BRIDGE_TOKEN (optional)" autocomplete="off" />
             <div class="row">
@@ -287,16 +246,11 @@
             </div>
             <div id="connect-msg" class="msg" hidden></div>
           </div>
-
           <div class="card">
             <h3>2. ADB Device</h3>
-            <div class="row">
-              <input id="adb-address" type="text" placeholder="127.0.0.1:5555" />
-              <button id="btn-adb-connect" class="btn btn-sm btn-ghost">Link</button>
-            </div>
+            <div class="row"><input id="adb-address" type="text" placeholder="127.0.0.1:5555" /><button id="btn-adb-connect" class="btn btn-sm btn-ghost">Link</button></div>
             <div id="device-list" class="list"><div class="muted">No devices yet.</div></div>
           </div>
-
           <div class="card">
             <h3>3. Free-Tier Backends</h3>
             <div class="cmd-label">Oracle Always Free ARM64 (24/7)</div>
@@ -310,19 +264,10 @@
 
         <div class="panel" id="tab-logs">
           <div class="log-bar" id="level-chips">
-            <button class="chip active" data-lvl="ALL">All</button>
-            <button class="chip" data-lvl="E">E</button>
-            <button class="chip" data-lvl="W">W</button>
-            <button class="chip" data-lvl="I">I</button>
-            <button class="chip" data-lvl="D">D</button>
+            <button class="chip active" data-lvl="ALL">All</button><button class="chip" data-lvl="E">E</button><button class="chip" data-lvl="W">W</button><button class="chip" data-lvl="I">I</button><button class="chip" data-lvl="D">D</button>
           </div>
-          <div class="row">
-            <input id="log-filter" type="search" placeholder="Filter logs..." />
-            <button id="btn-log-pause" class="btn btn-xs btn-ghost">Pause</button>
-            <button id="btn-log-clear" class="btn btn-xs btn-ghost">Clear</button>
-            <button id="btn-log-copy" class="btn btn-xs btn-ghost">Copy</button>
-          </div>
-          <div id="logcat-view" class="logcat mono"><div class="log-line lvl-I">Waiting for logs...</div></div>
+          <div class="row"><input id="log-filter" type="search" placeholder="Filter logs..." /><button id="btn-log-pause" class="btn btn-xs btn-ghost">Pause</button><button id="btn-log-clear" class="btn btn-xs btn-ghost">Clear</button><button id="btn-log-copy" class="btn btn-xs btn-ghost">Copy</button></div>
+          <div id="logcat-view" class="logcat mono"><div class="log-line lvl-I">MuMu Web desktop ready.</div></div>
         </div>
 
         <div class="panel" id="tab-device">
@@ -342,11 +287,7 @@
             <div class="row"><input id="send-text-input" type="text" placeholder="Type text into Android..." /><button id="btn-send-text" class="btn btn-sm btn-primary">Send</button></div>
             <div class="row"><input id="open-url-input" type="url" placeholder="https://example.com" /><button id="btn-open-url" class="btn btn-sm btn-ghost">Open</button></div>
             <div class="keys">
-              <button class="btn btn-xs btn-ghost" data-key="ENTER">Enter</button>
-              <button class="btn btn-xs btn-ghost" data-key="DEL">Backspace</button>
-              <button class="btn btn-xs btn-ghost" data-key="TAB">Tab</button>
-              <button class="btn btn-xs btn-ghost" data-key="PASTE">Paste</button>
-              <button class="btn btn-xs btn-ghost" data-key="WAKEUP">Wake</button>
+              <button class="btn btn-xs btn-ghost" data-key="ENTER">Enter</button><button class="btn btn-xs btn-ghost" data-key="DEL">Backspace</button><button class="btn btn-xs btn-ghost" data-key="TAB">Tab</button><button class="btn btn-xs btn-ghost" data-key="PASTE">Paste</button><button class="btn btn-xs btn-ghost" data-key="WAKEUP">Wake</button>
             </div>
           </div>
           <div class="card">
@@ -359,58 +300,43 @@
     </main>
   </div>
 
-  <!-- MuMu-Style Performance / Display Settings Modal -->
+  <!-- Settings Modal -->
   <div class="modal-backdrop" id="settings-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="set-title">
-      <div class="modal-hdr">
-        <strong id="set-title">MuMu Engine &amp; Display Settings</strong>
-        <button id="btn-set-close" class="fb-x" aria-label="Close">×</button>
-      </div>
+      <div class="modal-hdr"><strong id="set-title">MuMu Engine &amp; Display Settings</strong><button id="btn-set-close" class="fb-x" aria-label="Close">×</button></div>
       <div class="modal-body">
         <div class="set-group">
           <label class="set-label">Performance Profile</label>
           <div class="preset-row">
-            <button class="btn btn-xs btn-ghost" data-profile="lite">Ultra-Light (540p)</button>
-            <button class="btn btn-xs btn-ghost" data-profile="ig">Instagram Phone</button>
-            <button class="btn btn-xs btn-ghost" data-profile="game">Game 16:9</button>
+            <button class="btn btn-xs btn-ghost" data-profile="lite">Lite Phone 540p</button>
+            <button class="btn btn-xs btn-ghost" data-profile="ig">Instagram 720p</button>
+            <button class="btn btn-xs btn-ghost" data-profile="game">Desktop Game 16:9</button>
           </div>
         </div>
         <div class="set-group">
           <label class="set-label" for="set-res">Resolution</label>
           <select id="set-res" class="sel set-sel">
-            <option value="540x960">540 × 960 (Lite Phone — best free tier)</option>
+            <option value="1280x720" selected>1280 × 720 (MuMu Desktop / Game 16:9)</option>
+            <option value="1920x1080">1920 × 1080 (FHD Game 16:9)</option>
+            <option value="960x540">960 × 540 (Lite Game 16:9)</option>
+            <option value="540x960">540 × 960 (Lite Phone — Instagram)</option>
             <option value="720x1280">720 × 1280 (HD Phone — Instagram)</option>
             <option value="1080x1920">1080 × 1920 (Full HD Phone)</option>
-            <option value="960x540">960 × 540 (Lite Game 16:9)</option>
-            <option value="1280x720">1280 × 720 (HD Game 16:9)</option>
-            <option value="1920x1080">1920 × 1080 (FHD Game 16:9)</option>
           </select>
         </div>
-        <div class="set-group">
-          <label class="set-label" for="set-dpi">DPI Density: <span id="set-dpi-val" class="mono">240</span></label>
-          <input id="set-dpi" type="range" min="160" max="420" step="20" value="240" />
-        </div>
-        <div class="set-group">
-          <label class="set-label" for="set-fps">Target Frame Rate: <span id="set-fps-val" class="mono">8 fps</span></label>
-          <input id="set-fps" type="range" min="2" max="30" value="8" />
-        </div>
-        <div class="row">
-          <button id="btn-set-reset" class="btn btn-sm btn-ghost flex-1">Reset Device Display</button>
-          <button id="btn-set-apply" class="btn btn-sm btn-emerald flex-1">Apply Settings</button>
-        </div>
+        <div class="set-group"><label class="set-label" for="set-dpi">DPI Density: <span id="set-dpi-val" class="mono">240</span></label><input id="set-dpi" type="range" min="160" max="420" step="20" value="240" /></div>
+        <div class="set-group"><label class="set-label" for="set-fps">Target Frame Rate: <span id="set-fps-val" class="mono">15 fps</span></label><input id="set-fps" type="range" min="2" max="30" value="15" /></div>
+        <div class="row"><button id="btn-set-reset" class="btn btn-sm btn-ghost flex-1">Reset</button><button id="btn-set-apply" class="btn btn-sm btn-emerald flex-1">Apply</button></div>
       </div>
     </div>
   </div>
 
-  <!-- Keycap Binding Prompt Modal -->
+  <!-- Keycap Binding Modal -->
   <div class="modal-backdrop" id="keybind-modal" hidden>
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-hdr">
-        <strong>Bind Keyboard Key</strong>
-        <button id="btn-kb-cancel" class="fb-x">×</button>
-      </div>
+      <div class="modal-hdr"><strong>Bind Keyboard Key</strong><button id="btn-kb-cancel" class="fb-x">×</button></div>
       <div class="modal-body" style="text-align:center">
-        <p class="muted">Press any key on your keyboard to map a tap at this spot (e.g. <code>W</code>, <code>A</code>, <code>S</code>, <code>D</code>, <code>Space</code>, <code>J</code>, <code>K</code>, <code>L</code>).</p>
+        <p class="muted">Press any key on your keyboard (e.g. <code>W</code>, <code>A</code>, <code>S</code>, <code>D</code>, <code>Space</code>, <code>J</code>, <code>K</code>, <code>L</code>).</p>
         <div id="kb-preview" class="kb-wait">Waiting for key…</div>
       </div>
     </div>

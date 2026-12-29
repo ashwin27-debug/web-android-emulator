@@ -171,8 +171,11 @@
       els.canvas.height = h;
     }
     els.resLabel.textContent = `${w}×${h}`;
-    els.viewport.classList.toggle('landscape', w > h);
-    els.viewport.style.aspectRatio = `${w} / ${h}`;
+    const isPhone = h > w;
+    els.viewport.classList.toggle('phone-mode', isPhone);
+    els.viewport.classList.toggle('mumu-desktop', !isPhone);
+    els.viewport.classList.toggle('landscape', !isPhone);
+    els.viewport.style.aspectRatio = isPhone ? `${w} / ${h}` : '';
   }
 
   // ---- Interactive Preview Mode ----
@@ -185,10 +188,10 @@
       els.emptyOverlay.hidden = true;
       els.previewBanner.hidden = false;
       els.btnPreview.textContent = 'Exit';
-      setStatus('preview', 'Preview Mode');
+      setStatus('preview', 'UI Preview');
       els.metrics.hidden = true;
       els.deviceSelect.hidden = true;
-      toast('Interactive Preview active (no real Android connected)', 'warn');
+      
     } else {
       preview.stop();
       els.previewBanner.hidden = true;
@@ -1112,6 +1115,11 @@
     location.hostname.endsWith('.pages.dev') ||
     location.hostname.endsWith('.netlify.app')
   );
+  // Boot straight into the MuMu Web Desktop so the player feels instant & alive
+  preview.start();
+  els.emptyOverlay.hidden = true;
+  els.previewBanner.hidden = false;
+  setStatus('preview', 'UI Preview');
   if (!isStaticHost && (location.protocol === 'http:' || location.protocol === 'https:')) {
     connectBackend({ quiet: true });
   }

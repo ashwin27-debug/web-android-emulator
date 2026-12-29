@@ -1,6 +1,6 @@
 /* MuMu-style Multi-Instance, Keymapping, Macro Recorder, and Display Tuner for CloudDroid. */
 (function () {
-  const STORE_KEY = 'clouddroid_mumu_v1';
+  const STORE_KEY = 'clouddroid_mumu_v2';
 
   const PRESETS = {
     ig: [
@@ -26,11 +26,11 @@
     return {
       id: `inst-${Date.now()}-${idx}`,
       name: `Android-${idx}`,
-      mode: 'phone',
-      width: 540,
-      height: 960,
+      mode: 'game',
+      width: 1280,
+      height: 720,
       dpi: 240,
-      fps: 8,
+      fps: 15,
       keymaps: [],
       macro: [],
     };
@@ -138,8 +138,9 @@
       this.hooks.setFps(a.fps);
       const resLabel = document.getElementById('res-label');
       if (resLabel) resLabel.textContent = `${a.width}×${a.height} · ${a.dpi}dpi`;
-      document.getElementById('btn-mode-phone')?.classList.toggle('active', a.mode === 'phone');
-      document.getElementById('btn-mode-game')?.classList.toggle('active', a.mode === 'game');
+      const bp = document.getElementById('btn-mode-phone'), bg = document.getElementById('btn-mode-game');
+      if (bp) bp.className = `btn btn-xs ${a.mode === 'phone' ? 'btn-emerald' : 'btn-ghost'}`;
+      if (bg) bg.className = `btn btn-xs ${a.mode === 'game' ? 'btn-emerald' : 'btn-ghost'}`;
     }
 
     setOrientationMode(mode) {
