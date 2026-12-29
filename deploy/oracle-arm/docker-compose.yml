@@ -32,6 +32,7 @@ services:
       BRIDGE_TOKEN: ${BRIDGE_TOKEN:?Set BRIDGE_TOKEN in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       ENABLE_SHELL: ${ENABLE_SHELL:-false}
+      STREAM_FPS: ${STREAM_FPS:-8}
     ports:
       - "127.0.0.1:8080:8080"
 
