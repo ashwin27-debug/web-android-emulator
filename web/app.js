@@ -937,16 +937,40 @@
     }
   }
 
+  function parsePlayQuery(raw) {
+    const q = (raw || '').trim();
+    const m = q.match(/[?&]id=([a-zA-Z0-9._]+)/);
+    return m ? m[1] : q;
+  }
+
+  function openPlayWeb(query = '') {
+    const q = parsePlayQuery(query);
+    let url = 'https://play.google.com/store/apps';
+    if (q && /^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(q)) {
+      url = `https://play.google.com/store/apps/details?id=${encodeURIComponent(q)}`;
+    } else if (q) {
+      url = `https://play.google.com/store/search?q=${encodeURIComponent(q)}&c=apps`;
+    }
+    window.open(url, 'clouddroid_play', 'width=430,height=840,menubar=no,toolbar=no,location=yes,status=no');
+    toast('Opened official Google Play Store (connect ADB for APK installs)', 'ok');
+  }
+
   async function openStore(target, query = '') {
-    if (preview.active) { preview.openApp('store'); return; }
+    const q = parsePlayQuery(query);
     if (!state.connected || !state.serial) {
-      switchTab('store');
-      toast('Connect ADB for real Play Store, or launch Preview', 'warn');
+      if (q || target === 'play') {
+        openPlayWeb(q);
+      } else if (preview.active) {
+        preview.openApp('store');
+      } else {
+        switchTab('store');
+        toast('Connect ADB for real installs, or click Browse Google Play Web', 'info');
+      }
       return;
     }
     try {
-      const res = await apiFetch(`/api/store/open?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { target, query } });
-      toast(query ? `Opened store search: ${query}` : 'Opened store on device', 'ok');
+      const res = await apiFetch(`/api/store/open?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { target, query: q } });
+      toast(q ? `Opened store: ${q}` : 'Opened store on device', 'ok');
       if (res && res.output && res.output.toLowerCase().includes('error')) showInline(els.storeMsg, res.output, false);
     } catch (e) {
       showInline(els.storeMsg, e.message, false);
@@ -978,6 +1002,7 @@
   });
   $('btn-store-refresh').addEventListener('click', refreshStoreStatus);
   $('btn-open-play').addEventListener('click', () => openStore('play'));
+  $('btn-open-play-web').addEventListener('click', () => openPlayWeb(els.storeSearch.value));
   $('btn-open-aurora').addEventListener('click', () => openStore('aurora'));
   $('btn-store-search').addEventListener('click', () => openStore('auto', els.storeSearch.value.trim()));
   els.storeSearch.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-store-search').click(); });
