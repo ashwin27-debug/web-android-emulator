@@ -1,0 +1,48 @@
+services:
+  redroid:
+    image: ${REDROID_IMAGE:-redroid/redroid:13.0.0-latest}
+    container_name: clouddroid-redroid
+    privileged: true
+    restart: unless-stopped
+    # Bind ADB only to localhost; never expose 5555 publicly
+    ports:
+      - "127.0.0.1:5555:5555"
+    volumes:
+      - redroid-data:/data
+    command:
+      - androidboot.redroid_width=${REDROID_WIDTH:-720}
+      - androidboot.redroid_height=${REDROID_HEIGHT:-1280}
+      - androidboot.redroid_dpi=${REDROID_DPI:-320}
+      - androidboot.redroid_fps=${REDROID_FPS:-30}
+      - androidboot.redroid_gpu_mode=guest
+      - androidboot.use_memfd=1
+
+  bridge:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    container_name: clouddroid-bridge
+    restart: unless-stopped
+    depends_on:
+      - redroid
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      DEFAULT_DEVICE: redroid:5555
+      BRIDGE_TOKEN: ${BRIDGE_TOKEN:?Set BRIDGE_TOKEN in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      ENABLE_SHELL: ${ENABLE_SHELL:-false}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # Free HTTPS/WSS tunnel (Quick Tunnel URL printed in logs; no account needed)
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: clouddroid-tunnel
+    restart: unless-stopped
+    depends_on:
+      - bridge
+    command: tunnel --no-autoupdate --url http://bridge:8080
+
+volumes:
+  redroid-data:
