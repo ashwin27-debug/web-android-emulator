@@ -24,6 +24,7 @@ import sys
 import tempfile
 import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -463,6 +464,110 @@ class AdbManager:
         raw = bytes(data)
         return raw if raw.startswith(b"\x89PNG") else None
 
+    async def set_lite_mode(self, serial: str, enabled: bool) -> dict[str, Any]:
+        if enabled:
+            c1, _, e1 = await self.run(["shell", "wm", "size", "540x960"], serial=serial, timeout=5.0)
+            c2, _, e2 = await self.run(["shell", "wm", "density", "240"], serial=serial, timeout=5.0)
+        else:
+            c1, _, e1 = await self.run(["shell", "wm", "size", "reset"], serial=serial, timeout=5.0)
+            c2, _, e2 = await self.run(["shell", "wm", "density", "reset"], serial=serial, timeout=5.0)
+        self._dim_cache.pop(serial, None)
+        w, h = await self.get_display_size(serial, force=True)
+        return {"ok": c1 == 0 and c2 == 0, "lite": enabled, "width": w, "height": h, "error": e1 or e2}
+
+    async def store_status(self, serial: str) -> dict[str, Any]:
+        _, all_pkgs, _ = await self.run(["shell", "pm", "list", "packages"], serial=serial, timeout=10.0)
+        pkg_set = {
+            line.removeprefix("package:").strip()
+            for line in (all_pkgs if isinstance(all_pkgs, str) else "").splitlines()
+            if line.startswith("package:")
+        }
+        gsf_id = ""
+        if "com.google.android.gms" in pkg_set:
+            _, out, _ = await self.run(
+                ["shell", "sqlite3", "/data/data/com.google.android.gsf/databases/gservices.db",
+                 sh_single_quote("select value from main where name = 'android_id';")],
+                serial=serial, timeout=5.0,
+            )
+            if isinstance(out, str) and out.strip().isdigit():
+                gsf_id = out.strip()
+        return {
+            "play_store": "com.android.vending" in pkg_set,
+            "play_services": "com.google.android.gms" in pkg_set,
+            "aurora_store": "com.aurora.store" in pkg_set,
+            "fdroid": "org.fdroid.fdroid" in pkg_set,
+            "gsf_android_id": gsf_id,
+        }
+
+    async def store_open(self, serial: str, target: str = "auto", query: str = "") -> dict[str, Any]:
+        q = query.strip()
+        if q:
+            if PKG_RE.match(q):
+                uri = f"market://details?id={q}"
+            else:
+                uri = f"market://search?q={urllib.parse.quote(q)}"
+            code, out, err = await self.run(
+                ["shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", sh_single_quote(uri)],
+                serial=serial, timeout=8.0,
+            )
+            return {"ok": code == 0, "uri": uri, "output": (out if isinstance(out, str) else "") or err}
+        st = await self.store_status(serial)
+        pkg_map = {
+            "play": "com.android.vending",
+            "aurora": "com.aurora.store",
+            "fdroid": "org.fdroid.fdroid",
+        }
+        if target in pkg_map:
+            return await self.launch_package(serial, pkg_map[target])
+        for cand in ("com.android.vending", "com.aurora.store", "org.fdroid.fdroid"):
+            key = {"com.android.vending": "play_store", "com.aurora.store": "aurora_store", "org.fdroid.fdroid": "fdroid"}[cand]
+            if st.get(key):
+                return await self.launch_package(serial, cand)
+        return {"ok": False, "error": "No store app installed yet. Click Install Aurora Store or use a GApps ReDroid image."}
+
+    async def store_install_official(self, serial: str, kind: str) -> dict[str, Any]:
+        kind = kind.strip().lower()
+        if kind not in ("aurora", "fdroid"):
+            return {"ok": False, "error": "Only official 'aurora' or 'fdroid' installers are allowed"}
+
+        def download() -> tuple[Path, str]:
+            if kind == "fdroid":
+                apk_url = "https://f-droid.org/F-Droid.apk"
+                label = "F-Droid.apk"
+            else:
+                api_url = "https://f-droid.org/api/v1/packages/com.aurora.store"
+                req = urllib.request.Request(api_url, headers={"User-Agent": "CloudDroid/1.0"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    meta = json.loads(r.read().decode("utf-8"))
+                ver = int(meta["suggestedVersionCode"])
+                apk_url = f"https://f-droid.org/repo/com.aurora.store_{ver}.apk"
+                label = f"com.aurora.store_{ver}.apk"
+            req = urllib.request.Request(apk_url, headers={"User-Agent": "CloudDroid/1.0"})
+            tmp = Path(tempfile.gettempdir()) / f"clouddroid_{kind}_{secrets.token_hex(6)}.apk"
+            with urllib.request.urlopen(req, timeout=90) as r:
+                data = r.read(120 * 1024 * 1024)
+            if not data.startswith(b"PK\x03\x04"):
+                raise RuntimeError("Downloaded file is not a valid APK")
+            tmp.write_bytes(data)
+            return tmp, label
+
+        tmp_path = None
+        try:
+            tmp_path, label = await asyncio.to_thread(download)
+            res = await self.install_apk(serial, tmp_path)
+            res["filename"] = label
+            res["store"] = kind
+            return res
+        except Exception as exc:
+            return {"ok": False, "error": f"Store install failed: {exc}"}
+        finally:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except Exception:
+                    pass
+
+
 class BridgeServer:
     """Async HTTP + WebSocket bridge serving API, live Android streams, and static UI."""
 
@@ -476,9 +581,9 @@ class BridgeServer:
         cors_origin: str = "*",
         enable_shell: bool = False,
         max_apk_mb: int = 250,
-        default_fps: int = 12,
-        default_max_size: int = 720,
-        default_bitrate: int = 2_500_000,
+        default_fps: int = 8,
+        default_max_size: int = 540,
+        default_bitrate: int = 1_000_000,
     ) -> None:
         self.host = host
         self.port = port
@@ -754,6 +859,28 @@ class BridgeServer:
             b = await read_json()
             ok = await self.adb.input_text(serial, str(b.get("text", "")))
             await self._send_json(writer, {"ok": ok})
+            return
+
+        if method == "POST" and path == "/api/device/lite":
+            b = await read_json()
+            res = await self.adb.set_lite_mode(serial, bool(b.get("enabled", True)))
+            await self._send_json(writer, res, 200 if res["ok"] else 500)
+            return
+
+        if method == "GET" and path == "/api/store/status":
+            await self._send_json(writer, {"ok": True, **(await self.adb.store_status(serial))})
+            return
+
+        if method == "POST" and path == "/api/store/open":
+            b = await read_json()
+            res = await self.adb.store_open(serial, str(b.get("target", "auto")), str(b.get("query", "")))
+            await self._send_json(writer, res, 200 if res["ok"] else 400)
+            return
+
+        if method == "POST" and path == "/api/store/install":
+            b = await read_json()
+            res = await self.adb.store_install_official(serial, str(b.get("kind", "")))
+            await self._send_json(writer, res, 200 if res["ok"] else 400)
             return
 
         if method == "POST" and path == "/api/device/rotate":
@@ -1121,7 +1248,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--enable-shell", action="store_true", default=os.environ.get("ENABLE_SHELL", "").lower() == "true")
     p.add_argument("--web-dir", default=os.environ.get("WEB_DIR", str(Path(__file__).resolve().parent.parent / "web")))
     p.add_argument("--max-apk-mb", type=int, default=int(os.environ.get("MAX_APK_MB", "250")))
-    p.add_argument("--fps", type=int, default=int(os.environ.get("STREAM_FPS", "12")))
+    p.add_argument("--fps", type=int, default=int(os.environ.get("STREAM_FPS", "8")))
     return p.parse_args()
 
 

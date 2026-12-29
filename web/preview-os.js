@@ -1,302 +1,149 @@
-/**
- * Honest local Interactive Preview Mode for CloudDroid.
- * Lets users test the phone frame, hardware buttons, orientation, touch ripples,
- * and inspector layout before connecting a real ADB Android backend.
- */
+/* Lightweight local Preview Mode with simulated Play Store catalog (no real ADB). */
 (function () {
+  const CATALOG = [
+    { id: 'aurora', name: 'Aurora Store', sub: 'Open-source Play client', icon: '🛍', bg: '#059669' },
+    { id: 'fdroid', name: 'F-Droid', sub: 'FOSS Android apps', icon: '📦', bg: '#0284c7' },
+    { id: 'termux', name: 'Termux', sub: 'Linux terminal', icon: '>_', bg: '#334155' },
+    { id: 'firefox', name: 'Firefox', sub: 'Web browser', icon: '🌐', bg: '#ea580c' },
+    { id: 'vlc', name: 'VLC', sub: 'Media player', icon: '▶', bg: '#d97706' },
+  ];
+
   class PreviewOS {
     constructor(root, onLog) {
-      this.root = root;
-      this.onLog = onLog || (() => {});
-      this.active = false;
-      this.currentApp = null; // null = home, 'calc', 'notes', 'settings', 'about'
-      this.history = [];
-      this.screenOff = false;
-      this.volume = 70;
-      this.calcExpr = '0';
-      this.noteText = 'Welcome to CloudDroid!\n\nConnect Oracle Always Free ARM64, GitHub Codespaces, or local PC + Cloudflare Tunnel for real Android APKs.';
-      this.clockTimer = null;
-      this.volTimer = null;
+      this.root = root; this.onLog = onLog || (() => {});
+      this.active = false; this.app = null; this.hist = []; this.off = false;
+      this.vol = 70; this.calc = '0';
+      this.note = 'Notes saved in this preview session.\nConnect ADB for real Play Store apps.';
+      this.installed = new Set(['aurora']); this.storeQuery = ''; this.timer = null;
     }
 
     start() {
-      this.active = true;
-      this.screenOff = false;
-      this.currentApp = null;
-      this.history = [];
-      this.root.hidden = false;
-      this.render();
-      if (this.clockTimer) clearInterval(this.clockTimer);
-      this.clockTimer = setInterval(() => this.updateClock(), 15000);
-      this.onLog('I', 'PreviewOS: Interactive Preview Mode started (no real ADB connected)');
+      this.active = true; this.off = false; this.app = null; this.hist = [];
+      this.root.hidden = false; this.render();
+      clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 15000);
+      this.onLog('I', 'PreviewOS started (simulated UI + Play Store)');
     }
 
     stop() {
-      this.active = false;
-      this.root.hidden = true;
-      this.root.innerHTML = '';
-      if (this.clockTimer) {
-        clearInterval(this.clockTimer);
-        this.clockTimer = null;
-      }
+      this.active = false; this.root.hidden = true; this.root.innerHTML = '';
+      clearInterval(this.timer); this.timer = null;
     }
 
-    handleKey(key) {
+    openApp(id) {
+      if (this.app !== id) { if (this.app) this.hist.push(this.app); this.app = id; this.render(); }
+      this.onLog('I', `ActivityManager: open ${id}`);
+    }
+
+    handleKey(k) {
       if (!this.active) return;
-      const k = String(key).toUpperCase();
-      this.onLog('D', `InputDispatcher: keyevent ${k}`);
-      if (k === 'POWER') {
-        this.screenOff = !this.screenOff;
-        this.render();
-        return;
-      }
-      if (k === 'WAKEUP') {
-        this.screenOff = false;
-        this.render();
-        return;
-      }
-      if (this.screenOff) return;
-      if (k === 'HOME') {
-        this.history = [];
-        this.currentApp = null;
-        this.render();
-      } else if (k === 'BACK' || k === 'ESCAPE') {
-        this.currentApp = this.history.pop() || null;
-        this.render();
-      } else if (k === 'APP_SWITCH' || k === 'RECENTS') {
-        this.openApp('recents');
-      } else if (k === 'VOLUME_UP') {
-        this.volume = Math.min(100, this.volume + 10);
-        this.flashVolume();
-      } else if (k === 'VOLUME_DOWN') {
-        this.volume = Math.max(0, this.volume - 10);
-        this.flashVolume();
+      k = String(k).toUpperCase();
+      if (k === 'POWER') { this.off = !this.off; return this.render(); }
+      if (k === 'WAKEUP') { this.off = false; return this.render(); }
+      if (this.off) return;
+      if (k === 'HOME') { this.hist = []; this.app = null; this.render(); }
+      else if (k === 'BACK' || k === 'ESCAPE') { this.app = this.hist.pop() || null; this.render(); }
+      else if (k === 'APP_SWITCH' || k === 'RECENTS') this.openApp('recents');
+      else if (k === 'VOLUME_UP' || k === 'VOLUME_DOWN') {
+        this.vol = Math.max(0, Math.min(100, this.vol + (k === 'VOLUME_UP' ? 10 : -10)));
+        this.onLog('D', `Audio: volume ${this.vol}%`);
       }
     }
 
-    openApp(app) {
-      if (this.currentApp !== app) {
-        if (this.currentApp) this.history.push(this.currentApp);
-        this.currentApp = app;
-        this.onLog('I', `ActivityTaskManager: START u0 {cmp=com.clouddroid.preview/.${app}}`);
-        this.render();
-      }
+    clock() {
+      const d = new Date();
+      return {
+        t: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+        d: d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+      };
     }
 
-    flashVolume() {
-      let toast = this.root.querySelector('.pv-vol-pill');
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.className = 'pv-vol-pill';
-        toast.style.cssText = 'position:absolute;top:46px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.18);padding:5px 12px;border-radius:99px;font-size:11px;z-index:20;';
-        this.root.appendChild(toast);
-      }
-      toast.textContent = `Volume: ${this.volume}%`;
-      if (this.volTimer) clearTimeout(this.volTimer);
-      this.volTimer = setTimeout(() => toast.remove(), 1200);
-    }
-
-    getTimeStrings() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const date = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      return { time: `${hh}:${mm}`, date };
-    }
-
-    updateClock() {
-      const { time, date } = this.getTimeStrings();
-      const tEl = this.root.querySelector('.pv-time');
-      const dEl = this.root.querySelector('.pv-date');
-      const sEl = this.root.querySelector('.pv-status-time');
-      if (tEl) tEl.textContent = time;
-      if (dEl) dEl.textContent = date;
-      if (sEl) sEl.textContent = time;
+    tick() {
+      const { t, d } = this.clock();
+      const a = this.root.querySelector('.pv-time'), b = this.root.querySelector('.pv-date'), c = this.root.querySelector('.pv-st');
+      if (a) a.textContent = t; if (b) b.textContent = d; if (c) c.textContent = t;
     }
 
     render() {
       if (!this.active) return;
-      if (this.screenOff) {
-        this.root.innerHTML = '<div style="flex:1;background:#000;display:grid;place-items:center;color:#475569;font-size:11px;">Screen off — press Power or Wake</div>';
+      if (this.off) { this.root.innerHTML = '<div style="flex:1;background:#000;display:grid;place-items:center;color:#64748b;font-size:11px">Screen off — press ⏻</div>'; return; }
+      const { t, d } = this.clock();
+      const st = `<div class="pv-status"><span class="pv-st">${t}</span><span>LTE · 100%</span></div>`;
+      if (!this.app) {
+        const base = [
+          { id: 'store', name: 'Play Store', icon: '▶', bg: '#10b981' },
+          { id: 'calc', name: 'Calc', icon: '+=', bg: '#0284c7' },
+          { id: 'notes', name: 'Notes', icon: '✎', bg: '#d97706' },
+          { id: 'setup', name: 'Setup', icon: '⚙', bg: '#475569' },
+        ];
+        const icons = base.concat(CATALOG.filter((c) => this.installed.has(c.id))).map((a) =>
+          `<button class="pv-app" data-app="${a.id}"><span class="pv-ico" style="background:${a.bg}">${a.icon}</span><span>${a.name}</span></button>`
+        ).join('');
+        this.root.innerHTML = `${st}<div class="pv-home"><div class="pv-clock"><div class="pv-time">${t}</div><div class="pv-date">${d}</div></div><div class="pv-grid">${icons}</div></div>`;
+        this.root.querySelectorAll('[data-app]').forEach((b) => b.onclick = () => this.openApp(b.dataset.app));
         return;
       }
-
-      const { time, date } = this.getTimeStrings();
-      const status = `
-        <div class="pv-statusbar">
-          <span class="pv-status-time">${time}</span>
-          <span>Wi-Fi · SIM 100%</span>
-        </div>
-      `;
-
-      if (!this.currentApp) {
-        this.root.innerHTML = `
-          ${status}
-          <div class="pv-home">
-            <div class="pv-clock">
-              <div class="pv-time">${time}</div>
-              <div class="pv-date">${date}</div>
-            </div>
-            <div class="pv-search">Search preview apps or connect ADB...</div>
-            <div class="pv-grid">
-              <button class="pv-app" data-app="calc">
-                <span class="pv-icon" style="background:linear-gradient(135deg,#0ea5e9,#0369a1);">+=</span>
-                <span>Calc</span>
-              </button>
-              <button class="pv-app" data-app="notes">
-                <span class="pv-icon" style="background:linear-gradient(135deg,#f59e0b,#b45309);">✎</span>
-                <span>Notes</span>
-              </button>
-              <button class="pv-app" data-app="settings">
-                <span class="pv-icon" style="background:linear-gradient(135deg,#64748b,#334155);">⚙</span>
-                <span>Setup</span>
-              </button>
-              <button class="pv-app" data-app="about">
-                <span class="pv-icon" style="background:linear-gradient(135deg,#10b981,#047857);">i</span>
-                <span>About</span>
-              </button>
-            </div>
-          </div>
-        `;
-        this.root.querySelectorAll('[data-app]').forEach((btn) => {
-          btn.addEventListener('click', () => this.openApp(btn.dataset.app));
-        });
+      if (this.app === 'store') return this.renderStore(st);
+      if (this.app === 'calc') return this.renderCalc(st);
+      if (this.app === 'notes') return this.renderNotes(st);
+      if (this.app === 'setup') return this.renderSetup(st);
+      if (this.app === 'recents') {
+        this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Recents</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><button class="btn btn-ghost" data-o="store">Play Store</button><button class="btn btn-ghost" data-o="calc">Calculator</button><button class="btn btn-ghost" data-o="notes">Notes</button></div></div>`;
+        this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
+        this.root.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => this.openApp(b.dataset.o));
         return;
       }
-
-      if (this.currentApp === 'calc') {
-        this.renderCalc(status);
-      } else if (this.currentApp === 'notes') {
-        this.renderNotes(status);
-      } else if (this.currentApp === 'settings') {
-        this.renderSettings(status);
-      } else if (this.currentApp === 'recents') {
-        this.renderRecents(status);
-      } else {
-        this.renderAbout(status);
-      }
+      const meta = CATALOG.find((c) => c.id === this.app);
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>${meta ? meta.name : this.app}</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><p class="muted" style="color:#cbd5e1">Preview stub for <strong>${meta ? meta.name : this.app}</strong>.</p><p class="muted">Connect a real Android backend (Codespaces or Oracle ARM64 ReDroid) to install and run the real app.</p><button class="btn btn-xs btn-emerald" data-o="store">Back to Play Store</button></div></div>`;
+      this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
+      this.root.querySelector('[data-o]').onclick = () => this.openApp('store');
     }
 
-    renderCalc(status) {
-      const keys = ['C', '(', ')', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '←', '='];
-      this.root.innerHTML = `
-        ${status}
-        <div class="pv-app-window">
-          <div class="pv-app-header"><span>Calculator</span><button class="btn btn-xs btn-ghost" data-back>Home</button></div>
-          <div class="pv-app-body">
-            <div class="pv-calc-display" id="pv-calc-out">${this.escape(this.calcExpr)}</div>
-            <div class="pv-calc-keys">
-              ${keys.map((k) => {
-                const cls = k === '=' ? 'eq' : (['/', '*', '-', '+'].includes(k) ? 'op' : '');
-                return `<button class="${cls}" data-k="${k}">${k}</button>`;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-      this.root.querySelector('[data-back]').addEventListener('click', () => this.handleKey('HOME'));
-      this.root.querySelectorAll('[data-k]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const k = btn.dataset.k;
-          if (k === 'C') this.calcExpr = '0';
-          else if (k === '←') this.calcExpr = this.calcExpr.length > 1 ? this.calcExpr.slice(0, -1) : '0';
-          else if (k === '=') {
-            try {
-              if (/^[0-9+\-*/().\s]+$/.test(this.calcExpr)) {
-                const val = Function('"use strict"; return (' + this.calcExpr + ')')();
-                this.calcExpr = Number.isFinite(val) ? String(Math.round(val * 1e9) / 1e9) : 'Error';
-              } else {
-                this.calcExpr = 'Error';
-              }
-            } catch {
-              this.calcExpr = 'Error';
-            }
-          } else {
-            this.calcExpr = (this.calcExpr === '0' || this.calcExpr === 'Error') ? k : this.calcExpr + k;
-          }
-          const out = this.root.querySelector('#pv-calc-out');
-          if (out) out.textContent = this.calcExpr;
-        });
+    renderStore(st) {
+      const q = this.storeQuery.toLowerCase();
+      const cards = CATALOG.filter((c) => !q || c.name.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q)).map((c) => {
+        const has = this.installed.has(c.id);
+        return `<div class="pv-store-card"><div style="display:flex;align-items:center;gap:8px"><span class="pv-ico" style="width:34px;height:34px;border-radius:9px;font-size:15px;background:${c.bg}">${c.icon}</span><div><strong>${c.name}</strong><small>${c.sub}</small></div></div><button class="btn btn-xs ${has ? 'btn-ghost' : 'btn-emerald'}" data-inst="${c.id}">${has ? 'Remove' : 'Install'}</button></div>`;
+      }).join('');
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Play Store (Preview)</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><input id="pv-sq" type="search" placeholder="Search apps..." value="${this.esc(this.storeQuery)}" />${cards}<small style="color:#94a3b8;font-size:9.5px">Simulated catalog. Real Play Store / Aurora installs via Menu → Play Store when ADB is connected.</small></div></div>`;
+      this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
+      const sq = this.root.querySelector('#pv-sq');
+      sq.oninput = () => { this.storeQuery = sq.value; const pos = sq.selectionStart; this.renderStore(st); const n = this.root.querySelector('#pv-sq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
+      this.root.querySelectorAll('[data-inst]').forEach((b) => b.onclick = () => {
+        const id = b.dataset.inst;
+        if (this.installed.has(id)) { this.installed.delete(id); this.onLog('I', `PackageManager: removed preview ${id}`); }
+        else { this.installed.add(id); this.onLog('I', `PackageManager: installed preview ${id}`); }
+        this.renderStore(st);
       });
     }
 
-    renderNotes(status) {
-      this.root.innerHTML = `
-        ${status}
-        <div class="pv-app-window">
-          <div class="pv-app-header"><span>Notes</span><button class="btn btn-xs btn-ghost" data-back>Home</button></div>
-          <div class="pv-app-body">
-            <textarea id="pv-note" style="flex:1;width:100%;min-height:260px;background:#090d16;color:#e2e8f0;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px;font:inherit;resize:none;"></textarea>
-            <div style="font-size:10.5px;color:#94a3b8;">Saved locally in this preview session.</div>
-          </div>
-        </div>
-      `;
-      const ta = this.root.querySelector('#pv-note');
-      ta.value = this.noteText;
-      ta.addEventListener('input', () => { this.noteText = ta.value; });
-      this.root.querySelector('[data-back]').addEventListener('click', () => this.handleKey('HOME'));
+    renderCalc(st) {
+      const ks = ['C', '(', ')', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '←', '='];
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Calc</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="pv-calc-out" id="pv-co">${this.esc(this.calc)}</div><div class="pv-calc-k">${ks.map((k) => `<button class="${k === '=' ? 'eq' : '/*-+'.includes(k) ? 'op' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div></div>`;
+      this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
+      this.root.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {
+        const k = b.dataset.k;
+        if (k === 'C') this.calc = '0';
+        else if (k === '←') this.calc = this.calc.length > 1 ? this.calc.slice(0, -1) : '0';
+        else if (k === '=') {
+          try { this.calc = /^[0-9+\-*/().\s]+$/.test(this.calc) ? String(Math.round(Function(`"use strict";return(${this.calc})`)() * 1e9) / 1e9) : 'Err'; }
+          catch { this.calc = 'Err'; }
+        } else this.calc = (this.calc === '0' || this.calc === 'Err') ? k : this.calc + k;
+        this.root.querySelector('#pv-co').textContent = this.calc;
+      });
     }
 
-    renderSettings(status) {
-      this.root.innerHTML = `
-        ${status}
-        <div class="pv-app-window">
-          <div class="pv-app-header"><span>Free-Tier Setup</span><button class="btn btn-xs btn-ghost" data-back>Home</button></div>
-          <div class="pv-app-body" style="font-size:11.5px;line-height:1.5;">
-            <div style="padding:10px;border-radius:8px;background:#1e293b;">
-              <strong style="color:#10b981;">1. Oracle Always Free (ARM64)</strong>
-              <p style="margin:4px 0 0;color:#cbd5e1;">Run ReDroid natively on 2 OCPU / 12 GB RAM for 24/7 cloud Android APKs.</p>
-            </div>
-            <div style="padding:10px;border-radius:8px;background:#1e293b;">
-              <strong style="color:#38bdf8;">2. GitHub Codespaces</strong>
-              <p style="margin:4px 0 0;color:#cbd5e1;">No credit card required. Use <code>.devcontainer/start.sh</code> with free monthly hours.</p>
-            </div>
-            <div style="padding:10px;border-radius:8px;background:#1e293b;">
-              <strong style="color:#f59e0b;">3. Local PC + Cloudflare Tunnel</strong>
-              <p style="margin:4px 0 0;color:#cbd5e1;">Connect Android Studio Emulator, WSL2 ReDroid, or a USB phone via <code>start-local.ps1</code>.</p>
-            </div>
-          </div>
-        </div>
-      `;
-      this.root.querySelector('[data-back]').addEventListener('click', () => this.handleKey('HOME'));
+    renderNotes(st) {
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Notes</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><textarea id="pv-n" style="flex:1;min-height:220px;background:#06080d;color:#e2e8f0;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px;font:inherit;resize:none"></textarea></div></div>`;
+      const ta = this.root.querySelector('#pv-n'); ta.value = this.note; ta.oninput = () => { this.note = ta.value; };
+      this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
     }
 
-    renderRecents(status) {
-      this.root.innerHTML = `
-        ${status}
-        <div class="pv-app-window">
-          <div class="pv-app-header"><span>Recents (Preview)</span><button class="btn btn-xs btn-ghost" data-back>Home</button></div>
-          <div class="pv-app-body">
-            <button class="btn btn-ghost" data-open="calc">Calculator</button>
-            <button class="btn btn-ghost" data-open="notes">Notes</button>
-            <button class="btn btn-ghost" data-open="settings">Free-Tier Setup</button>
-            <button class="btn btn-ghost" data-open="about">About CloudDroid</button>
-          </div>
-        </div>
-      `;
-      this.root.querySelector('[data-back]').addEventListener('click', () => this.handleKey('HOME'));
-      this.root.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => this.openApp(b.dataset.open)));
+    renderSetup(st) {
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Free-Tier Setup</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body" style="font-size:11px;color:#cbd5e1"><p style="margin:0"><strong style="color:#10b981">Oracle ARM64 (24/7):</strong> Run <code>setup-oracle.sh</code> then <code>setup-playstore.sh</code>.</p><p style="margin:0"><strong style="color:#38bdf8">GitHub Codespaces:</strong> Run <code>setup-android-emulator.sh --playstore</code>.</p></div></div>`;
+      this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
     }
 
-    renderAbout(status) {
-      this.root.innerHTML = `
-        ${status}
-        <div class="pv-app-window">
-          <div class="pv-app-header"><span>About</span><button class="btn btn-xs btn-ghost" data-back>Home</button></div>
-          <div class="pv-app-body" style="font-size:11.5px;color:#cbd5e1;">
-            <p style="margin:0;"><strong>CloudDroid Preview Mode</strong></p>
-            <p style="margin:0;">This view is a lightweight client-side simulation so you can explore the controls without waiting on a server.</p>
-            <p style="margin:0;">Connect the Python ADB Bridge (<code>backend/server.py</code>) to stream a real Android OS, install real <code>.apk</code> files, and inspect live <code>logcat</code>.</p>
-          </div>
-        </div>
-      `;
-      this.root.querySelector('[data-back]').addEventListener('click', () => this.handleKey('HOME'));
-    }
-
-    escape(str) {
-      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
+    esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   }
-
   window.PreviewOS = PreviewOS;
 })();

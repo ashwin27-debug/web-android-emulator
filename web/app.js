@@ -3,7 +3,7 @@
 
   const FRAME_PNG = 0x01;
   const FRAME_H264 = 0x02;
-  const MAX_LOG_LINES = 600;
+  const MAX_LOG_LINES = 200;
 
   const $ = (id) => document.getElementById(id);
 
@@ -13,10 +13,11 @@
     connected: false,
     serial: null,
     devices: [],
-    deviceWidth: 720,
-    deviceHeight: 1280,
+    deviceWidth: 540,
+    deviceHeight: 960,
     streamMode: 'screencap',
-    fps: 12,
+    fps: 8,
+    liteRes: false,
     wsStream: null,
     wsLogcat: null,
     logPaused: false,
@@ -42,6 +43,14 @@
     deviceSelect: $('device-select'),
     metrics: $('stream-metrics'),
     btnPreview: $('btn-preview-toggle'),
+    btnStoreTop: $('btn-store-top'),
+    btnLiteRes: $('btn-lite-res'),
+    badgePlay: $('badge-play'),
+    badgeGms: $('badge-gms'),
+    badgeAurora: $('badge-aurora'),
+    badgeFdroid: $('badge-fdroid'),
+    storeSearch: $('store-search'),
+    storeMsg: $('store-msg'),
     btnDrawer: $('btn-drawer-toggle'),
     inspector: $('inspector'),
     viewport: $('screen-viewport'),
@@ -95,14 +104,14 @@
   }
 
   function setStatus(kind, label) {
-    els.statusPill.className = `status-pill status-${kind}`;
+    els.statusPill.className = `pill status-${kind}`;
     els.statusText.textContent = label;
   }
 
   function showInline(el, text, ok) {
     el.hidden = false;
     el.textContent = text;
-    el.className = `inline-msg ${ok ? 'ok' : 'err'}`;
+    el.className = `msg ${ok ? 'ok' : 'err'}`;
   }
 
   function apiBase() {
@@ -175,7 +184,7 @@
       preview.start();
       els.emptyOverlay.hidden = true;
       els.previewBanner.hidden = false;
-      els.btnPreview.textContent = 'Exit Preview';
+      els.btnPreview.textContent = 'Exit';
       setStatus('preview', 'Preview Mode');
       els.metrics.hidden = true;
       els.deviceSelect.hidden = true;
@@ -183,7 +192,7 @@
     } else {
       preview.stop();
       els.previewBanner.hidden = true;
-      els.btnPreview.textContent = 'Preview Mode';
+      els.btnPreview.textContent = 'Preview';
       if (!state.connected) {
         els.emptyOverlay.hidden = false;
         setStatus('idle', 'Disconnected');
@@ -361,7 +370,7 @@
         if (msg.type === 'hello') {
           preview.stop();
           els.previewBanner.hidden = true;
-          els.btnPreview.textContent = 'Preview Mode';
+          els.btnPreview.textContent = 'Preview';
           els.emptyOverlay.hidden = true;
           applyOrientation(msg.width, msg.height);
           setStatus('live', `Live · ${msg.serial}`);
@@ -450,6 +459,7 @@
       startStream();
       startLogcat();
       refreshApps();
+      refreshStoreStatus();
       if (!quiet) toast(`Connected to ${state.serial}`, 'ok');
     } catch (err) {
       state.connected = false;
@@ -587,12 +597,12 @@
       return;
     }
     if (!state.connected || !state.serial) {
-      switchTab('apps');
+      switchTab('store');
       showInline(els.apkStatus, 'Connect a real Android device before installing APKs.', false);
       toast('Connect an ADB device first', 'warn');
       return;
     }
-    switchTab('apps');
+    switchTab('store');
     els.apkProgressWrap.hidden = false;
     els.apkProgressBar.style.width = '0%';
     showInline(els.apkStatus, `Uploading ${file.name}…`, true);
@@ -760,7 +770,7 @@
       state.previewLandscape = !state.previewLandscape;
       els.viewport.classList.toggle('landscape', state.previewLandscape);
       els.viewport.style.aspectRatio = state.previewLandscape ? '16 / 9' : '9 / 16';
-      els.resLabel.textContent = state.previewLandscape ? '1280×720' : '720×1280';
+      els.resLabel.textContent = state.previewLandscape ? '960×540' : '540×960';
       return;
     }
     if (!state.connected || !state.serial) return;
@@ -903,6 +913,89 @@
       btn.textContent = 'Copied';
       setTimeout(() => { btn.textContent = prev; }, 1200);
     });
+  });
+
+  // ---- Play Store / Aurora / F-Droid ----
+  function setStoreBadge(el, label, ok) {
+    el.textContent = `${label}: ${ok ? 'Installed' : 'No'}`;
+    el.className = `tag ${ok ? 'tag-emerald' : ''}`;
+  }
+
+  async function refreshStoreStatus() {
+    if (!state.connected || !state.serial) return;
+    try {
+      const s = await apiFetch(`/api/store/status?serial=${encodeURIComponent(state.serial)}`);
+      setStoreBadge(els.badgePlay, 'Google Play', s.play_store);
+      setStoreBadge(els.badgeGms, 'GMS', s.play_services);
+      setStoreBadge(els.badgeAurora, 'Aurora', s.aurora_store);
+      setStoreBadge(els.badgeFdroid, 'F-Droid', s.fdroid);
+      if (s.gsf_android_id) showInline(els.storeMsg, `GSF ID for Play Protect: ${s.gsf_android_id}`, true);
+    } catch (e) {
+      showInline(els.storeMsg, e.message, false);
+    }
+  }
+
+  async function openStore(target, query = '') {
+    if (preview.active) { preview.openApp('store'); return; }
+    if (!state.connected || !state.serial) {
+      switchTab('store');
+      toast('Connect ADB for real Play Store, or launch Preview', 'warn');
+      return;
+    }
+    try {
+      const res = await apiFetch(`/api/store/open?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { target, query } });
+      toast(query ? `Opened store search: ${query}` : 'Opened store on device', 'ok');
+      if (res && res.output && res.output.toLowerCase().includes('error')) showInline(els.storeMsg, res.output, false);
+    } catch (e) {
+      showInline(els.storeMsg, e.message, false);
+      toast(e.message, 'err');
+    }
+  }
+
+  async function installOfficialStore(kind) {
+    if (!state.connected || !state.serial) {
+      showInline(els.storeMsg, 'Connect an Android device first.', false);
+      return;
+    }
+    showInline(els.storeMsg, `Downloading & installing official ${kind === 'aurora' ? 'Aurora Store' : 'F-Droid'}…`, true);
+    try {
+      const res = await apiFetch(`/api/store/install?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { kind } });
+      showInline(els.storeMsg, `Installed ${res.filename || kind}! Open it on the device.`, true);
+      toast(`Installed ${kind}`, 'ok');
+      refreshStoreStatus();
+      refreshApps();
+    } catch (e) {
+      showInline(els.storeMsg, e.message, false);
+      toast('Install failed', 'err');
+    }
+  }
+
+  els.btnStoreTop.addEventListener('click', () => {
+    if (preview.active) preview.openApp('store');
+    else switchTab('store');
+  });
+  $('btn-store-refresh').addEventListener('click', refreshStoreStatus);
+  $('btn-open-play').addEventListener('click', () => openStore('play'));
+  $('btn-open-aurora').addEventListener('click', () => openStore('aurora'));
+  $('btn-store-search').addEventListener('click', () => openStore('auto', els.storeSearch.value.trim()));
+  els.storeSearch.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-store-search').click(); });
+  $('btn-install-aurora').addEventListener('click', () => installOfficialStore('aurora'));
+  $('btn-install-fdroid').addEventListener('click', () => installOfficialStore('fdroid'));
+
+  els.btnLiteRes.addEventListener('click', async () => {
+    if (preview.active) { toast('Preview already runs in ultra-light mode', 'ok'); return; }
+    if (!state.connected || !state.serial) { toast('Connect a device to toggle 540×960 Lite mode', 'warn'); return; }
+    state.liteRes = !state.liteRes;
+    els.btnLiteRes.classList.toggle('active', state.liteRes);
+    try {
+      const res = await apiFetch(`/api/device/lite?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { enabled: state.liteRes } });
+      applyOrientation(res.width, res.height);
+      toast(state.liteRes ? 'Lite 540×960 enabled' : 'Display reset to default', 'ok');
+    } catch (e) {
+      state.liteRes = !state.liteRes;
+      els.btnLiteRes.classList.toggle('active', state.liteRes);
+      toast(e.message, 'err');
+    }
   });
 
   // Init

@@ -3,354 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CloudDroid — Free-Tier Web Android Emulator</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Crect x='9' y='5' width='14' height='22' rx='3' stroke='%2310b981' stroke-width='2.2' fill='none'/%3E%3Ccircle cx='16' cy='23' r='1.3' fill='%2310b981'/%3E%3C/svg%3E" />
+  <title>CloudDroid Lite — Web Android Emulator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Crect x='9' y='5' width='14' height='22' rx='3' stroke='%2310b981' stroke-width='2.2' fill='none'/%3E%3Ccircle cx='16' cy='23' r='1.3' fill='%2310b981'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Bar -->
+  <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-            <circle cx="12" cy="18" r="0.8" fill="currentColor" />
-            <path d="M9.5 5.5h5" stroke-linecap="round" />
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-name">CloudDroid</span>
-          <span class="brand-sub">100% Free-Tier Web Emulator</span>
-        </div>
+        <span class="brand-dot-logo" aria-hidden="true"></span>
+        <strong>CloudDroid</strong>
+        <span class="lite-badge">LITE</span>
       </div>
-
-      <div class="topbar-center">
-        <span id="status-pill" class="status-pill status-idle">
-          <span class="status-dot"></span>
-          <span id="status-text">Disconnected</span>
-        </span>
-        <select id="device-select" class="top-select" title="Active Android device" hidden>
-          <option value="">No devices</option>
-        </select>
-        <span id="stream-metrics" class="metrics-pill" hidden>0 fps · 0 kbps</span>
+      <div class="top-mid">
+        <span id="status-pill" class="pill pill-idle"><span class="dot"></span><span id="status-text">Disconnected</span></span>
+        <select id="device-select" class="sel" hidden></select>
+        <span id="stream-metrics" class="metric" hidden>0 fps</span>
       </div>
-
-      <div class="topbar-actions">
-        <button id="btn-preview-toggle" class="btn btn-ghost" title="Toggle local interactive UI preview">
-          Preview Mode
-        </button>
-        <button id="btn-drawer-toggle" class="btn btn-ghost" title="Toggle inspector panel">
-          Inspector
-        </button>
+      <div class="top-actions">
+        <button id="btn-store-top" class="btn btn-sm btn-emerald">Play Store</button>
+        <button id="btn-preview-toggle" class="btn btn-sm btn-ghost">Preview</button>
+        <button id="btn-drawer-toggle" class="btn btn-sm btn-ghost">Menu</button>
       </div>
     </header>
-
-    <!-- Main Workspace -->
-    <main class="workspace">
-      <!-- Emulator Stage -->
+    <main class="main">
       <section class="stage" id="stage">
-        <div class="stage-bg-grid" aria-hidden="true"></div>
-
-        <div class="emulator-cluster">
-          <!-- Device Frame -->
-          <div class="device-wrap" id="device-wrap">
-            <div class="device-bezel" id="device-bezel">
-              <div class="bezel-speaker" aria-hidden="true"></div>
-              <div class="screen-viewport" id="screen-viewport">
-                <canvas id="emulator-canvas" width="720" height="1280" tabindex="0" aria-label="Android screen stream"></canvas>
-                <div id="preview-root" class="preview-root" hidden></div>
+        <div class="cluster">
+          <div class="phone-col">
+            <div class="bezel">
+              <div class="viewport" id="screen-viewport">
+                <canvas id="emulator-canvas" width="540" height="960" tabindex="0" aria-label="Android screen"></canvas>
+                <div id="preview-root" class="pv-root" hidden></div>
                 <div id="touch-layer" class="touch-layer" aria-hidden="true"></div>
-
-                <!-- Empty State Overlay -->
-                <div id="empty-overlay" class="empty-overlay">
-                  <div class="empty-icon">
-                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6">
-                      <rect x="6" y="2" width="12" height="20" rx="2.5" />
-                      <path d="M9 11l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M10 18h4" stroke-linecap="round" />
-                    </svg>
+                <div id="empty-overlay" class="empty">
+                  <h2>CloudDroid Lite</h2>
+                  <p>Ultra-light web Android studio with Play Store / Aurora support.</p>
+                  <div class="empty-btns">
+                    <button id="btn-start-preview" class="btn btn-amber">Launch Preview + Store</button>
+                    <button id="btn-open-connect" class="btn btn-primary">Connect Android</button>
                   </div>
-                  <h2>No Android Device Connected</h2>
-                  <p>Connect a free-tier <strong>ReDroid</strong> (Oracle ARM / WSL2), <strong>GitHub Codespaces</strong>, or local ADB emulator in the Inspector — or launch the interactive UI preview right now.</p>
-                  <div class="empty-actions">
-                    <button id="btn-start-preview" class="btn btn-amber">Try Interactive Preview</button>
-                    <button id="btn-open-connect" class="btn btn-primary">Connect Backend</button>
-                  </div>
-                  <p class="empty-hint">Tip: drag &amp; drop any <code>.apk</code> file here once connected.</p>
+                  <small>Drop any <code>.apk</code> here once connected.</small>
                 </div>
-
-                <!-- APK Drop Overlay -->
-                <div id="drop-overlay" class="drop-overlay" hidden>
-                  <div class="drop-box">
-                    <div class="drop-title">Drop APK to Install</div>
-                    <div class="drop-sub">Runs <code>adb install -r -t</code> on the active device</div>
-                  </div>
-                </div>
-
-                <!-- Preview Mode Badge -->
-                <div id="preview-banner" class="preview-banner" hidden>
-                  PREVIEW MODE · Simulated UI (connect ADB for real Android)
-                </div>
+                <div id="drop-overlay" class="drop-ov" hidden><div>Drop <code>.apk</code> to install</div></div>
+                <div id="preview-banner" class="pv-banner" hidden>PREVIEW · Simulated UI &amp; Store (connect ADB for real Android)</div>
               </div>
-              <div class="bezel-chin" aria-hidden="true"></div>
             </div>
-
-            <!-- Bottom Android Navigation Bar -->
-            <div class="android-navbar" role="group" aria-label="Android navigation buttons">
-              <button class="nav-btn" data-key="BACK" title="Back (Esc)">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-              <button class="nav-btn" data-key="HOME" title="Home">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/></svg>
-              </button>
-              <button class="nav-btn" data-key="APP_SWITCH" title="Recents">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
-              </button>
+            <div class="navbar" role="group" aria-label="Android navigation">
+              <button class="icon-btn" data-key="BACK" title="Back">&#9664;</button>
+              <button class="icon-btn" data-key="HOME" title="Home">&#9675;</button>
+              <button class="icon-btn" data-key="APP_SWITCH" title="Recents">&#9633;</button>
             </div>
           </div>
-
-          <!-- Side Hardware Rail -->
-          <aside class="hardware-rail" aria-label="Hardware controls">
-            <button class="rail-btn" data-key="POWER" title="Power button">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" stroke-linecap="round"/></svg>
-              <span>Power</span>
-            </button>
-            <button class="rail-btn" data-key="VOLUME_UP" title="Volume Up">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5zM16 12h6M19 9v6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Vol +</span>
-            </button>
-            <button class="rail-btn" data-key="VOLUME_DOWN" title="Volume Down">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5zM16 12h6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Vol -</span>
-            </button>
-            <div class="rail-sep"></div>
-            <button id="btn-rotate" class="rail-btn" title="Rotate screen">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.6L4 16M4 20v-4h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Rotate</span>
-            </button>
-            <button id="btn-screenshot" class="rail-btn" title="Save PNG screenshot">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2h6l2 2h3v11H4V8z"/><circle cx="12" cy="13.5" r="3"/></svg>
-              <span>Shot</span>
-            </button>
-            <button id="btn-wake" class="rail-btn" data-key="WAKEUP" title="Wake display">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round"/></svg>
-              <span>Wake</span>
-            </button>
-            <div class="rail-sep"></div>
-            <button id="btn-reconnect" class="rail-btn" title="Reconnect stream">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Sync</span>
-            </button>
+          <aside class="rail" aria-label="Hardware buttons">
+            <button class="rail-btn" data-key="POWER" title="Power">⏻</button>
+            <button class="rail-btn" data-key="VOLUME_UP" title="Volume Up">+</button>
+            <button class="rail-btn" data-key="VOLUME_DOWN" title="Volume Down">−</button>
+            <button id="btn-rotate" class="rail-btn" title="Rotate">↻</button>
+            <button id="btn-screenshot" class="rail-btn" title="Screenshot">📷</button>
+            <button id="btn-lite-res" class="rail-btn rail-text" title="Toggle 540×960 Lite mode">540p</button>
+            <button id="btn-reconnect" class="rail-btn" title="Sync">⟳</button>
           </aside>
         </div>
-
-        <!-- Stream Footer Bar -->
-        <div class="stage-toolbar">
-          <label class="toolbar-field">
-            <span>Stream</span>
-            <select id="stream-mode">
-              <option value="screencap" selected>Screencap PNG (Universal)</option>
-              <option value="h264">H.264 WebCodecs (Low Latency)</option>
-            </select>
-          </label>
-          <label class="toolbar-field">
-            <span>FPS</span>
-            <input id="stream-fps" type="range" min="2" max="24" value="12" />
-            <span id="stream-fps-val" class="mono">12</span>
-          </label>
-          <span id="res-label" class="toolbar-chip mono">720×1280</span>
+        <div class="bar">
+          <select id="stream-mode" class="sel" aria-label="Stream mode">
+            <option value="screencap" selected>PNG (Lite)</option>
+            <option value="h264">H.264</option>
+          </select>
+          <label class="fps-wrap"><span>FPS</span><input id="stream-fps" type="range" min="2" max="20" value="8" /><span id="stream-fps-val" class="mono">8</span></label>
+          <span id="res-label" class="mono dim">540×960</span>
         </div>
       </section>
-
-      <!-- Right Inspector Drawer -->
-      <aside class="inspector" id="inspector">
+      <aside class="drawer collapsed" id="inspector">
         <nav class="tabs" role="tablist">
-          <button class="tab active" data-tab="connect" role="tab">Connect</button>
-          <button class="tab" data-tab="apps" role="tab">Apps &amp; APK</button>
-          <button class="tab" data-tab="logcat" role="tab">Logcat</button>
-          <button class="tab" data-tab="device" role="tab">Device</button>
+          <button class="tab active" data-tab="store">Play Store</button>
+          <button class="tab" data-tab="connect">Connect</button>
+          <button class="tab" data-tab="logs">Logs</button>
+          <button class="tab" data-tab="device">Device</button>
         </nav>
-
-        <!-- Tab: Connect -->
-        <div class="tab-panel active" id="tab-connect">
+        <div class="panel active" id="tab-store">
           <div class="card">
-            <h3>Bridge Backend</h3>
-            <p class="muted">Leave blank if opened directly from <code>server.py</code>, or paste your Cloudflare Tunnel URL (<code>https://...trycloudflare.com</code>).</p>
-            <label class="field">
-              <span>Backend URL</span>
-              <input id="backend-url" type="url" placeholder="Same origin (or https://xxx.trycloudflare.com)" />
-            </label>
-            <label class="field">
-              <span>Access Token (optional)</span>
-              <input id="backend-token" type="password" placeholder="BRIDGE_TOKEN if enabled" autocomplete="off" />
-            </label>
-            <div class="row-actions">
-              <button id="btn-connect" class="btn btn-primary flex-1">Connect</button>
-              <button id="btn-disconnect" class="btn btn-ghost">Disconnect</button>
+            <div class="card-head"><h3>Store Status</h3><button id="btn-store-refresh" class="btn btn-xs btn-ghost">Check</button></div>
+            <div class="store-badges">
+              <span id="badge-play" class="tag">Google Play: —</span>
+              <span id="badge-gms" class="tag">GMS: —</span>
+              <span id="badge-aurora" class="tag">Aurora: —</span>
+              <span id="badge-fdroid" class="tag">F-Droid: —</span>
             </div>
-            <div id="connect-msg" class="inline-msg" hidden></div>
-          </div>
-
-          <div class="card">
-            <h3>Connect ADB Device</h3>
-            <p class="muted">Link a ReDroid container, Android emulator, or Wi-Fi debugging phone (<code>host:5555</code>).</p>
-            <div class="input-group">
-              <input id="adb-address" type="text" placeholder="127.0.0.1:5555" />
-              <button id="btn-adb-connect" class="btn btn-ghost">ADB Connect</button>
+            <div class="row">
+              <button id="btn-open-play" class="btn btn-xs btn-emerald flex-1">Open Play Store</button>
+              <button id="btn-open-aurora" class="btn btn-xs btn-ghost flex-1">Open Aurora</button>
             </div>
-            <div id="device-list" class="device-list">
-              <div class="muted small">No devices queried yet.</div>
+            <div class="row">
+              <input id="store-search" type="search" placeholder="Search Play Store or package ID..." />
+              <button id="btn-store-search" class="btn btn-xs btn-primary">Go</button>
             </div>
           </div>
-
           <div class="card">
-            <h3>100% Free-Tier Backend Options</h3>
-            <div class="guide-item">
-              <div class="guide-head">
-                <strong>1. Oracle Always Free (ARM64)</strong>
-                <span class="tag tag-emerald">24/7 Cloud</span>
-              </div>
-              <p class="muted small">Runs ReDroid natively on 2 OCPU / 12 GB ARM64.</p>
-              <div class="code-copy">
-                <code>sudo bash deploy/oracle-arm/setup-oracle.sh</code>
-                <button class="copy-btn" data-copy="sudo bash deploy/oracle-arm/setup-oracle.sh">Copy</button>
-              </div>
+            <h3>1-Click Lightweight Store Install</h3>
+            <p class="muted">Downloads directly from official F-Droid servers onto your connected Android (nothing bundled in repo).</p>
+            <div class="row">
+              <button id="btn-install-aurora" class="btn btn-sm btn-primary flex-1">Install Aurora Store</button>
+              <button id="btn-install-fdroid" class="btn btn-sm btn-ghost flex-1">Install F-Droid</button>
             </div>
-            <div class="guide-item">
-              <div class="guide-head">
-                <strong>2. GitHub Codespaces</strong>
-                <span class="tag tag-cyan">No Card</span>
-              </div>
-              <p class="muted small">Uses free monthly quota via <code>.devcontainer</code>.</p>
-              <div class="code-copy">
-                <code>bash .devcontainer/start.sh</code>
-                <button class="copy-btn" data-copy="bash .devcontainer/start.sh">Copy</button>
-              </div>
-            </div>
-            <div class="guide-item">
-              <div class="guide-head">
-                <strong>3. Your PC + Cloudflare Tunnel</strong>
-                <span class="tag tag-amber">Fastest</span>
-              </div>
-              <p class="muted small">Windows launcher for AVD / USB phone / WSL2 ReDroid.</p>
-              <div class="code-copy">
-                <code>.\deploy\local\start-local.ps1</code>
-                <button class="copy-btn" data-copy=".\deploy\local\start-local.ps1">Copy</button>
-              </div>
-            </div>
+            <div id="store-msg" class="msg" hidden></div>
+            <p class="muted">Need native Google Play Services on ReDroid? Run <code>bash deploy/oracle-arm/setup-playstore.sh</code> or pass <code>--playstore</code> in Codespaces.</p>
           </div>
-        </div>
-
-        <!-- Tab: Apps & APK -->
-        <div class="tab-panel" id="tab-apps">
           <div class="card">
-            <h3>Install APK</h3>
+            <h3>Install Custom APK</h3>
             <label class="dropzone" id="apk-dropzone">
               <input type="file" id="apk-input" accept=".apk" hidden />
-              <div class="dropzone-title">Click to choose or drag <code>.apk</code></div>
-              <div class="muted small">Max 250 MB · Installs with <code>adb install -r -t</code></div>
+              <strong>Choose or drop <code>.apk</code></strong>
+              <span class="muted">Runs <code>adb install -r -t</code></span>
             </label>
-            <div id="apk-progress-wrap" class="progress-wrap" hidden>
-              <div class="progress-bar" id="apk-progress-bar"></div>
-            </div>
-            <div id="apk-status" class="inline-msg" hidden></div>
+            <div id="apk-progress-wrap" class="prog" hidden><div id="apk-progress-bar" class="prog-bar"></div></div>
+            <div id="apk-status" class="msg" hidden></div>
           </div>
-
           <div class="card">
-            <div class="card-head">
-              <h3>Installed User Apps</h3>
-              <button id="btn-refresh-apps" class="btn btn-xs btn-ghost">Refresh</button>
-            </div>
-            <div id="apps-list" class="apps-list">
-              <div class="muted small">Connect an Android device to list packages.</div>
-            </div>
+            <div class="card-head"><h3>Installed Apps</h3><button id="btn-refresh-apps" class="btn btn-xs btn-ghost">Refresh</button></div>
+            <div id="apps-list" class="list"><div class="muted">Connect an Android device to list apps.</div></div>
           </div>
         </div>
-
-        <!-- Tab: Logcat -->
-        <div class="tab-panel" id="tab-logcat">
-          <div class="log-controls">
-            <div class="level-chips" id="level-chips">
-              <button class="chip active" data-lvl="ALL">All</button>
-              <button class="chip" data-lvl="E">E</button>
-              <button class="chip" data-lvl="W">W</button>
-              <button class="chip" data-lvl="I">I</button>
-              <button class="chip" data-lvl="D">D</button>
+        <div class="panel" id="tab-connect">
+          <div class="card">
+            <h3>Bridge URL</h3>
+            <input id="backend-url" type="url" placeholder="Same origin or https://xxx.trycloudflare.com" />
+            <input id="backend-token" type="password" placeholder="BRIDGE_TOKEN (optional)" autocomplete="off" />
+            <div class="row">
+              <button id="btn-connect" class="btn btn-sm btn-primary flex-1">Connect</button>
+              <button id="btn-disconnect" class="btn btn-sm btn-ghost">Disconnect</button>
             </div>
-            <div class="log-actions">
-              <input id="log-filter" type="search" placeholder="Filter logs..." />
-              <button id="btn-log-pause" class="btn btn-xs btn-ghost">Pause</button>
-              <button id="btn-log-clear" class="btn btn-xs btn-ghost">Clear</button>
-              <button id="btn-log-copy" class="btn btn-xs btn-ghost">Copy</button>
-            </div>
+            <div id="connect-msg" class="msg" hidden></div>
           </div>
-          <div id="logcat-view" class="logcat-view mono">
-            <div class="log-line lvl-I">Waiting for Logcat stream...</div>
+          <div class="card">
+            <h3>ADB Address</h3>
+            <div class="row"><input id="adb-address" type="text" placeholder="127.0.0.1:5555" /><button id="btn-adb-connect" class="btn btn-sm btn-ghost">Link</button></div>
+            <div id="device-list" class="list"><div class="muted">No devices yet.</div></div>
+          </div>
+          <div class="card">
+            <h3>Free-Tier Commands</h3>
+            <div class="cmd-row"><code>sudo bash deploy/oracle-arm/setup-oracle.sh</code><button class="copy-btn" data-copy="sudo bash deploy/oracle-arm/setup-oracle.sh">Copy</button></div>
+            <div class="cmd-row"><code>bash .devcontainer/setup-android-emulator.sh --playstore</code><button class="copy-btn" data-copy="bash .devcontainer/setup-android-emulator.sh --playstore">Copy</button></div>
+            <div class="cmd-row"><code>.\deploy\local\start-local.ps1 -Tunnel</code><button class="copy-btn" data-copy=".\deploy\local\start-local.ps1 -Tunnel">Copy</button></div>
           </div>
         </div>
-
-        <!-- Tab: Device -->
-        <div class="tab-panel" id="tab-device">
+        <div class="panel" id="tab-logs">
+          <div class="log-bar" id="level-chips">
+            <button class="chip active" data-lvl="ALL">All</button><button class="chip" data-lvl="E">E</button><button class="chip" data-lvl="W">W</button><button class="chip" data-lvl="I">I</button><button class="chip" data-lvl="D">D</button>
+          </div>
+          <div class="row">
+            <input id="log-filter" type="search" placeholder="Filter..." />
+            <button id="btn-log-pause" class="btn btn-xs btn-ghost">Pause</button>
+            <button id="btn-log-clear" class="btn btn-xs btn-ghost">Clear</button>
+            <button id="btn-log-copy" class="btn btn-xs btn-ghost">Copy</button>
+          </div>
+          <div id="logcat-view" class="logcat mono"><div class="log-line lvl-I">Waiting for logs...</div></div>
+        </div>
+        <div class="panel" id="tab-device">
           <div class="card">
-            <div class="card-head">
-              <h3>Hardware Info</h3>
-              <button id="btn-refresh-info" class="btn btn-xs btn-ghost">Refresh</button>
-            </div>
-            <div class="info-grid" id="device-info-grid">
-              <div class="info-cell"><span>Model</span><strong id="info-model">—</strong></div>
-              <div class="info-cell"><span>Android</span><strong id="info-android">—</strong></div>
-              <div class="info-cell"><span>ABI</span><strong id="info-abi">—</strong></div>
-              <div class="info-cell"><span>Display</span><strong id="info-res">—</strong></div>
-              <div class="info-cell"><span>Density</span><strong id="info-density">—</strong></div>
-              <div class="info-cell"><span>Battery</span><strong id="info-battery">—</strong></div>
+            <div class="card-head"><h3>Specs</h3><button id="btn-refresh-info" class="btn btn-xs btn-ghost">Refresh</button></div>
+            <div class="grid-2">
+              <div class="cell"><span>Model</span><strong id="info-model">—</strong></div>
+              <div class="cell"><span>Android</span><strong id="info-android">—</strong></div>
+              <div class="cell"><span>ABI</span><strong id="info-abi">—</strong></div>
+              <div class="cell"><span>Display</span><strong id="info-res">—</strong></div>
+              <div class="cell"><span>DPI</span><strong id="info-density">—</strong></div>
+              <div class="cell"><span>Battery</span><strong id="info-battery">—</strong></div>
             </div>
           </div>
-
           <div class="card">
-            <h3>Type Text &amp; Keyboard</h3>
-            <div class="input-group">
-              <input id="send-text-input" type="text" placeholder="Type text to send to Android..." />
-              <button id="btn-send-text" class="btn btn-primary">Send</button>
-            </div>
-            <div class="quick-keys">
-              <button class="btn btn-xs btn-ghost" data-key="ENTER">Enter</button>
-              <button class="btn btn-xs btn-ghost" data-key="DEL">Backspace</button>
-              <button class="btn btn-xs btn-ghost" data-key="TAB">Tab</button>
-              <button class="btn btn-xs btn-ghost" data-key="MENU">Menu</button>
-              <button class="btn btn-xs btn-ghost" data-key="PASTE">Paste</button>
+            <h3>Type Text &amp; URL</h3>
+            <div class="row"><input id="send-text-input" type="text" placeholder="Send text to Android..." /><button id="btn-send-text" class="btn btn-xs btn-primary">Send</button></div>
+            <div class="row"><input id="open-url-input" type="url" placeholder="https://example.com" /><button id="btn-open-url" class="btn btn-xs btn-ghost">Open</button></div>
+            <div class="keys">
+              <button class="btn btn-xs btn-ghost" data-key="ENTER">Enter</button><button class="btn btn-xs btn-ghost" data-key="DEL">Del</button><button class="btn btn-xs btn-ghost" data-key="TAB">Tab</button><button class="btn btn-xs btn-ghost" data-key="PASTE">Paste</button><button class="btn btn-xs btn-ghost" data-key="WAKEUP">Wake</button>
             </div>
           </div>
-
           <div class="card">
-            <h3>Open URL on Device</h3>
-            <div class="input-group">
-              <input id="open-url-input" type="url" placeholder="https://example.com" />
-              <button id="btn-open-url" class="btn btn-ghost">Open</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h3>ADB Shell</h3>
-              <span id="shell-badge" class="tag">Disabled</span>
-            </div>
-            <p class="muted small">Enabled only when server runs with <code>ENABLE_SHELL=true</code> and <code>BRIDGE_TOKEN</code>.</p>
-            <div class="input-group">
-              <input id="shell-input" type="text" placeholder="getprop ro.product.model" class="mono" />
-              <button id="btn-shell-run" class="btn btn-ghost">Run</button>
-            </div>
-            <pre id="shell-output" class="shell-output mono" hidden></pre>
+            <div class="card-head"><h3>ADB Shell</h3><span id="shell-badge" class="tag">Off</span></div>
+            <div class="row"><input id="shell-input" type="text" class="mono" placeholder="getprop ro.product.model" /><button id="btn-shell-run" class="btn btn-xs btn-ghost">Run</button></div>
+            <pre id="shell-output" class="shell mono" hidden></pre>
           </div>
         </div>
       </aside>
     </main>
   </div>
-
-  <!-- Toast Stack -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
-  <script src="./preview-os.js"></script>
-  <script src="./app.js"></script>
+  <div id="toast-container" class="toasts" aria-live="polite"></div>
+  <script src="./preview-os.js" defer></script>
+  <script src="./app.js" defer></script>
 </body>
 </html>

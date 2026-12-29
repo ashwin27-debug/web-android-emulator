@@ -10,10 +10,10 @@ services:
     volumes:
       - redroid-data:/data
     command:
-      - androidboot.redroid_width=${REDROID_WIDTH:-720}
-      - androidboot.redroid_height=${REDROID_HEIGHT:-1280}
-      - androidboot.redroid_dpi=${REDROID_DPI:-320}
-      - androidboot.redroid_fps=${REDROID_FPS:-30}
+      - androidboot.redroid_width=${REDROID_WIDTH:-540}
+      - androidboot.redroid_height=${REDROID_HEIGHT:-960}
+      - androidboot.redroid_dpi=${REDROID_DPI:-240}
+      - androidboot.redroid_fps=${REDROID_FPS:-15}
       - androidboot.redroid_gpu_mode=guest
       - androidboot.use_memfd=1
 
