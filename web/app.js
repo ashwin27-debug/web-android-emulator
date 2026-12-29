@@ -195,7 +195,7 @@
       els.btnPreview.textContent = 'Preview';
       if (!state.connected) {
         els.emptyOverlay.hidden = false;
-        setStatus('idle', 'Disconnected');
+        setStatus('idle', 'Ready');
       }
     }
   }
@@ -468,7 +468,7 @@
         showInline(els.connectMsg, `Connection failed: ${err.message}`, false);
         toast(err.message, 'err');
       } else {
-        setStatus('idle', 'Disconnected');
+        setStatus('idle', 'Ready');
       }
     }
   }
@@ -481,7 +481,7 @@
     els.deviceSelect.hidden = true;
     if (!preview.active) {
       els.emptyOverlay.hidden = false;
-      setStatus('idle', 'Disconnected');
+      setStatus('idle', 'Ready');
     }
     showInline(els.connectMsg, 'Disconnected from bridge.', true);
   }
@@ -1001,7 +1001,12 @@
   // Init
   els.backendUrl.value = state.baseUrl;
   els.backendToken.value = state.token;
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
+  const isStaticHost = !state.baseUrl && (
+    location.hostname.endsWith('.github.io') ||
+    location.hostname.endsWith('.pages.dev') ||
+    location.hostname.endsWith('.netlify.app')
+  );
+  if (!isStaticHost && (location.protocol === 'http:' || location.protocol === 'https:')) {
     connectBackend({ quiet: true });
   }
 })();

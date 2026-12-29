@@ -1,11 +1,12 @@
 /* Lightweight local Preview Mode with simulated Play Store catalog (no real ADB). */
 (function () {
   const CATALOG = [
-    { id: 'aurora', name: 'Aurora Store', sub: 'Open-source Play client', icon: '🛍', bg: '#059669' },
-    { id: 'fdroid', name: 'F-Droid', sub: 'FOSS Android apps', icon: '📦', bg: '#0284c7' },
-    { id: 'termux', name: 'Termux', sub: 'Linux terminal', icon: '>_', bg: '#334155' },
-    { id: 'firefox', name: 'Firefox', sub: 'Web browser', icon: '🌐', bg: '#ea580c' },
-    { id: 'vlc', name: 'VLC', sub: 'Media player', icon: '▶', bg: '#d97706' },
+    { id: 'aurora', name: 'Aurora Store', sub: 'Open-source Play client · ★ 4.7', icon: 'A', bg: 'linear-gradient(135deg,#10b981,#047857)' },
+    { id: 'fdroid', name: 'F-Droid', sub: 'FOSS app store · ★ 4.6', icon: 'F', bg: 'linear-gradient(135deg,#38bdf8,#0369a1)' },
+    { id: 'termux', name: 'Termux', sub: 'Linux terminal · ★ 4.8', icon: '>_', bg: 'linear-gradient(135deg,#475569,#1e293b)' },
+    { id: 'firefox', name: 'Firefox', sub: 'Fast web browser · ★ 4.5', icon: 'W', bg: 'linear-gradient(135deg,#fb923c,#c2410c)' },
+    { id: 'vlc', name: 'VLC Player', sub: 'Video & audio · ★ 4.7', icon: 'V', bg: 'linear-gradient(135deg,#fbbf24,#b45309)' },
+    { id: 'music', name: 'Cloud Music', sub: 'Offline audio · ★ 4.4', icon: '♫', bg: 'linear-gradient(135deg,#a78bfa,#6d28d9)' },
   ];
 
   class PreviewOS {
@@ -13,8 +14,8 @@
       this.root = root; this.onLog = onLog || (() => {});
       this.active = false; this.app = null; this.hist = []; this.off = false;
       this.vol = 70; this.calc = '0';
-      this.note = 'Notes saved in this preview session.\nConnect ADB for real Play Store apps.';
-      this.installed = new Set(['aurora']); this.storeQuery = ''; this.timer = null;
+      this.note = 'Welcome to CloudDroid!\n\nTap Play Store to test installing preview apps, or open Menu → Connect to link a real Android device.';
+      this.installed = new Set(['aurora', 'fdroid']); this.storeQuery = ''; this.timer = null;
     }
 
     start() {
@@ -63,22 +64,40 @@
       if (a) a.textContent = t; if (b) b.textContent = d; if (c) c.textContent = t;
     }
 
+    iconBtn(a) {
+      return `<button class="pv-app" data-app="${a.id}"><span class="pv-ico" style="background:${a.bg}">${a.icon}</span><span>${a.name}</span></button>`;
+    }
+
     render() {
       if (!this.active) return;
-      if (this.off) { this.root.innerHTML = '<div style="flex:1;background:#000;display:grid;place-items:center;color:#64748b;font-size:11px">Screen off — press ⏻</div>'; return; }
+      if (this.off) {
+        this.root.innerHTML = '<div style="flex:1;background:#000;display:grid;place-items:center;color:#64748b;font-size:11px">Screen off — tap Power to wake</div>';
+        return;
+      }
       const { t, d } = this.clock();
-      const st = `<div class="pv-status"><span class="pv-st">${t}</span><span>LTE · 100%</span></div>`;
+      const st = `<div class="pv-status"><span class="pv-st">${t}</span><span>5G · 100%</span></div>`;
       if (!this.app) {
-        const base = [
-          { id: 'store', name: 'Play Store', icon: '▶', bg: '#10b981' },
-          { id: 'calc', name: 'Calc', icon: '+=', bg: '#0284c7' },
-          { id: 'notes', name: 'Notes', icon: '✎', bg: '#d97706' },
-          { id: 'setup', name: 'Setup', icon: '⚙', bg: '#475569' },
+        const dock = [
+          { id: 'store', name: 'Play Store', icon: '▶', bg: 'linear-gradient(135deg,#10b981,#0284c7)' },
+          { id: 'calc', name: 'Calc', icon: '+=', bg: 'linear-gradient(135deg,#38bdf8,#1d4ed8)' },
+          { id: 'notes', name: 'Notes', icon: '✎', bg: 'linear-gradient(135deg,#f59e0b,#d97706)' },
+          { id: 'setup', name: 'Setup', icon: '⚙', bg: 'linear-gradient(135deg,#64748b,#334155)' },
         ];
-        const icons = base.concat(CATALOG.filter((c) => this.installed.has(c.id))).map((a) =>
-          `<button class="pv-app" data-app="${a.id}"><span class="pv-ico" style="background:${a.bg}">${a.icon}</span><span>${a.name}</span></button>`
-        ).join('');
-        this.root.innerHTML = `${st}<div class="pv-home"><div class="pv-clock"><div class="pv-time">${t}</div><div class="pv-date">${d}</div></div><div class="pv-grid">${icons}</div></div>`;
+        const extras = CATALOG.filter((c) => this.installed.has(c.id));
+        this.root.innerHTML = `
+          ${st}
+          <div class="pv-home">
+            <div>
+              <div class="pv-clock"><div class="pv-time">${t}</div><div class="pv-date">${d}</div></div>
+              <div style="margin-top:18px;text-align:center">
+                <button class="pv-search-pill" data-app="store">Search Play Store apps…</button>
+              </div>
+            </div>
+            <div>
+              <div class="pv-grid">${extras.map((a) => this.iconBtn(a)).join('')}</div>
+              <div class="pv-dock">${dock.map((a) => this.iconBtn(a)).join('')}</div>
+            </div>
+          </div>`;
         this.root.querySelectorAll('[data-app]').forEach((b) => b.onclick = () => this.openApp(b.dataset.app));
         return;
       }
@@ -87,13 +106,13 @@
       if (this.app === 'notes') return this.renderNotes(st);
       if (this.app === 'setup') return this.renderSetup(st);
       if (this.app === 'recents') {
-        this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Recents</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><button class="btn btn-ghost" data-o="store">Play Store</button><button class="btn btn-ghost" data-o="calc">Calculator</button><button class="btn btn-ghost" data-o="notes">Notes</button></div></div>`;
+        this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Recents</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><button class="btn btn-ghost" data-o="store">Play Store</button><button class="btn btn-ghost" data-o="calc">Calculator</button><button class="btn btn-ghost" data-o="notes">Notes</button><button class="btn btn-ghost" data-o="setup">Free-Tier Setup</button></div></div>`;
         this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
         this.root.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => this.openApp(b.dataset.o));
         return;
       }
       const meta = CATALOG.find((c) => c.id === this.app);
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>${meta ? meta.name : this.app}</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><p class="muted" style="color:#cbd5e1">Preview stub for <strong>${meta ? meta.name : this.app}</strong>.</p><p class="muted">Connect a real Android backend (Codespaces or Oracle ARM64 ReDroid) to install and run the real app.</p><button class="btn btn-xs btn-emerald" data-o="store">Back to Play Store</button></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>${meta ? meta.name : this.app}</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="card"><strong>${meta ? meta.name : this.app}</strong><p class="muted">Simulated app preview. Connect a real Android backend (Menu → Connect) to install and run real APKs.</p></div><button class="btn btn-sm btn-emerald" data-o="store">Back to Play Store</button></div></div>`;
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
       this.root.querySelector('[data-o]').onclick = () => this.openApp('store');
     }
@@ -102,12 +121,13 @@
       const q = this.storeQuery.toLowerCase();
       const cards = CATALOG.filter((c) => !q || c.name.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q)).map((c) => {
         const has = this.installed.has(c.id);
-        return `<div class="pv-store-card"><div style="display:flex;align-items:center;gap:8px"><span class="pv-ico" style="width:34px;height:34px;border-radius:9px;font-size:15px;background:${c.bg}">${c.icon}</span><div><strong>${c.name}</strong><small>${c.sub}</small></div></div><button class="btn btn-xs ${has ? 'btn-ghost' : 'btn-emerald'}" data-inst="${c.id}">${has ? 'Remove' : 'Install'}</button></div>`;
+        return `<div class="pv-store-card"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="pv-ico" style="width:36px;height:36px;border-radius:10px;font-size:14px;flex-shrink:0;background:${c.bg}">${c.icon}</span><div style="min-width:0"><strong>${c.name}</strong><small>${c.sub}</small></div></div><div style="display:flex;gap:4px;flex-shrink:0">${has ? `<button class="btn btn-xs btn-ghost" data-open="${c.id}">Open</button><button class="btn btn-xs btn-danger" data-inst="${c.id}">×</button>` : `<button class="btn btn-xs btn-emerald" data-inst="${c.id}">Get</button>`}</div></div>`;
       }).join('');
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Play Store (Preview)</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><input id="pv-sq" type="search" placeholder="Search apps..." value="${this.esc(this.storeQuery)}" />${cards}<small style="color:#94a3b8;font-size:9.5px">Simulated catalog. Real Play Store / Aurora installs via Menu → Play Store when ADB is connected.</small></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Play Store (Preview)</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="pv-store-banner"><strong>Featured Free Apps</strong><span>Simulated catalog · real installs require ADB</span></div><input id="pv-sq" type="search" placeholder="Search apps…" value="${this.esc(this.storeQuery)}" />${cards}</div></div>`;
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
       const sq = this.root.querySelector('#pv-sq');
       sq.oninput = () => { this.storeQuery = sq.value; const pos = sq.selectionStart; this.renderStore(st); const n = this.root.querySelector('#pv-sq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
+      this.root.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => this.openApp(b.dataset.open));
       this.root.querySelectorAll('[data-inst]').forEach((b) => b.onclick = () => {
         const id = b.dataset.inst;
         if (this.installed.has(id)) { this.installed.delete(id); this.onLog('I', `PackageManager: removed preview ${id}`); }
@@ -118,7 +138,7 @@
 
     renderCalc(st) {
       const ks = ['C', '(', ')', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '←', '='];
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Calc</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="pv-calc-out" id="pv-co">${this.esc(this.calc)}</div><div class="pv-calc-k">${ks.map((k) => `<button class="${k === '=' ? 'eq' : '/*-+'.includes(k) ? 'op' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Calculator</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="pv-calc-out" id="pv-co">${this.esc(this.calc)}</div><div class="pv-calc-k">${ks.map((k) => `<button class="${k === '=' ? 'eq' : '/*-+'.includes(k) ? 'op' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div></div>`;
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
       this.root.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => {
         const k = b.dataset.k;
@@ -133,13 +153,13 @@
     }
 
     renderNotes(st) {
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Notes</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><textarea id="pv-n" style="flex:1;min-height:220px;background:#06080d;color:#e2e8f0;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px;font:inherit;resize:none"></textarea></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Notes</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><textarea id="pv-n" style="flex:1;min-height:240px;background:#06080d;color:#e2e8f0;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:9px;font:inherit;resize:none"></textarea></div></div>`;
       const ta = this.root.querySelector('#pv-n'); ta.value = this.note; ta.oninput = () => { this.note = ta.value; };
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
     }
 
     renderSetup(st) {
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Free-Tier Setup</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body" style="font-size:11px;color:#cbd5e1"><p style="margin:0"><strong style="color:#10b981">Oracle ARM64 (24/7):</strong> Run <code>setup-oracle.sh</code> then <code>setup-playstore.sh</code>.</p><p style="margin:0"><strong style="color:#38bdf8">GitHub Codespaces:</strong> Run <code>setup-android-emulator.sh --playstore</code>.</p></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>Free-Tier Setup</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="card"><strong style="color:#10b981">Oracle Always Free (24/7)</strong><p class="muted">Run <code>setup-oracle.sh</code> then <code>setup-playstore.sh</code> on ARM64 Ubuntu.</p></div><div class="card"><strong style="color:#38bdf8">GitHub Codespaces</strong><p class="muted">Run <code>setup-android-emulator.sh --playstore</code>.</p></div></div></div>`;
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
     }
 
