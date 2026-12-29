@@ -464,6 +464,28 @@ class AdbManager:
         raw = bytes(data)
         return raw if raw.startswith(b"\x89PNG") else None
 
+    async def set_display(self, serial: str, width: int | None = None, height: int | None = None, density: int | None = None, reset: bool = False) -> dict[str, Any]:
+        if reset:
+            c1, _, e1 = await self.run(["shell", "wm", "size", "reset"], serial=serial, timeout=5.0)
+            c2, _, e2 = await self.run(["shell", "wm", "density", "reset"], serial=serial, timeout=5.0)
+            ok, err = (c1 == 0 and c2 == 0), (e1 or e2)
+        else:
+            ok, err = True, ""
+            if width and height:
+                cw = max(320, min(2560, int(width)))
+                ch = max(320, min(2560, int(height)))
+                c1, _, e1 = await self.run(["shell", "wm", "size", f"{cw}x{ch}"], serial=serial, timeout=5.0)
+                ok = ok and (c1 == 0)
+                err = err or e1
+            if density:
+                cd = max(120, min(640, int(density)))
+                c2, _, e2 = await self.run(["shell", "wm", "density", str(cd)], serial=serial, timeout=5.0)
+                ok = ok and (c2 == 0)
+                err = err or e2
+        self._dim_cache.pop(serial, None)
+        w, h = await self.get_display_size(serial, force=True)
+        return {"ok": ok, "width": w, "height": h, "error": err}
+
     async def set_lite_mode(self, serial: str, enabled: bool) -> dict[str, Any]:
         if enabled:
             c1, _, e1 = await self.run(["shell", "wm", "size", "540x960"], serial=serial, timeout=5.0)
@@ -859,6 +881,18 @@ class BridgeServer:
             b = await read_json()
             ok = await self.adb.input_text(serial, str(b.get("text", "")))
             await self._send_json(writer, {"ok": ok})
+            return
+
+        if method == "POST" and path == "/api/device/display":
+            b = await read_json()
+            res = await self.adb.set_display(
+                serial,
+                width=int(b["width"]) if b.get("width") else None,
+                height=int(b["height"]) if b.get("height") else None,
+                density=int(b["density"]) if b.get("density") else None,
+                reset=bool(b.get("reset", False)),
+            )
+            await self._send_json(writer, res, 200 if res["ok"] else 500)
             return
 
         if method == "POST" and path == "/api/device/lite":

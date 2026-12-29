@@ -1,6 +1,7 @@
 /* Lightweight local Preview Mode with simulated Play Store catalog (no real ADB). */
 (function () {
   const CATALOG = [
+    { id: 'instagram', name: 'Instagram', sub: 'Photos, Reels & DMs · ★ 4.6', icon: 'IG', bg: 'linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)' },
     { id: 'aurora', name: 'Aurora Store', sub: 'Open-source Play client · ★ 4.7', icon: 'A', bg: 'linear-gradient(135deg,#10b981,#047857)' },
     { id: 'fdroid', name: 'F-Droid', sub: 'FOSS app store · ★ 4.6', icon: 'F', bg: 'linear-gradient(135deg,#38bdf8,#0369a1)' },
     { id: 'termux', name: 'Termux', sub: 'Linux terminal · ★ 4.8', icon: '>_', bg: 'linear-gradient(135deg,#475569,#1e293b)' },
@@ -15,7 +16,7 @@
       this.active = false; this.app = null; this.hist = []; this.off = false;
       this.vol = 70; this.calc = '0';
       this.note = 'Welcome to CloudDroid!\n\nTap Play Store to test installing preview apps, or open Menu → Connect to link a real Android device.';
-      this.installed = new Set(['aurora', 'fdroid']); this.storeQuery = ''; this.timer = null;
+      this.installed = new Set(['instagram', 'aurora', 'fdroid']); this.storeQuery = ''; this.timer = null;
     }
 
     start() {
@@ -30,7 +31,15 @@
       clearInterval(this.timer); this.timer = null;
     }
 
+    openInstagramPopup() {
+      window.open('https://www.instagram.com/', 'clouddroid_ig', 'width=412,height=840,menubar=no,toolbar=no,location=yes,status=no');
+      this.onLog('I', 'Instagram: launched official phone-sized window (https://www.instagram.com)');
+    }
+
     openApp(id) {
+      if (id === 'instagram') {
+        this.openInstagramPopup();
+      }
       if (this.app !== id) { if (this.app) this.hist.push(this.app); this.app = id; this.render(); }
       this.onLog('I', `ActivityManager: open ${id}`);
     }
@@ -112,9 +121,10 @@
         return;
       }
       const meta = CATALOG.find((c) => c.id === this.app);
-      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>${meta ? meta.name : this.app}</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="card"><strong>${meta ? meta.name : this.app}</strong><p class="muted">Simulated app preview. Connect a real Android backend (Menu → Connect) to install and run real APKs.</p></div><button class="btn btn-sm btn-emerald" data-o="store">Back to Play Store</button></div></div>`;
+      this.root.innerHTML = `${st}<div class="pv-win"><div class="pv-hdr"><span>${meta ? meta.name : this.app}</span><button class="btn btn-xs btn-ghost" data-h>Home</button></div><div class="pv-body"><div class="card"><strong>${meta ? meta.name : this.app}</strong><p class="muted">${this.app === 'instagram' ? 'Opened official Instagram in a phone-sized popup window (Meta blocks iframe embedding). Connect a real Android backend to run the native Instagram APK inside this screen!' : 'Simulated app preview. Connect a real Android backend (Menu → Connect) to install and run real APKs.'}</p></div>${this.app === 'instagram' ? '<button class="btn btn-sm btn-ig" id="pv-reopen-ig">Open Instagram Window</button>' : ''}<button class="btn btn-sm btn-emerald" data-o="store">Back to Play Store</button></div></div>`;
       this.root.querySelector('[data-h]').onclick = () => this.handleKey('HOME');
       this.root.querySelector('[data-o]').onclick = () => this.openApp('store');
+      const igb = this.root.querySelector('#pv-reopen-ig'); if (igb) igb.onclick = () => this.openInstagramPopup();
     }
 
     renderStore(st) {

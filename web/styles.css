@@ -801,3 +801,94 @@ input:focus { border-color: var(--ac); }
   .rail-btn span { display: none; }
   .rail-btn { width: 34px; padding: 8px 0; }
 }
+/* ---- MuMu Web Studio Additions ---- */
+.top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.inst-tabs { display: flex; align-items: center; gap: 4px; max-width: 320px; overflow-x: auto; }
+.inst-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--bd); background: var(--s2); color: var(--mu); white-space: nowrap;
+}
+.inst-tab.active { color: var(--tx); border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.12); }
+.inst-x { background: none; border: none; color: inherit; opacity: 0.7; padding: 0 2px; font-size: 12px; line-height: 1; }
+.inst-x:hover { opacity: 1; }
+.inst-add {
+  width: 24px; height: 24px; border-radius: 7px; border: 1px dashed var(--bd-hi);
+  background: transparent; color: var(--mu); font-size: 14px; line-height: 1; flex-shrink: 0;
+}
+.inst-add:hover { color: var(--em); border-color: var(--em); }
+
+.btn-ig { background: linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af); color: #fff; font-weight: 600; }
+.btn-ig:hover { filter: brightness(1.08); }
+
+.float-bar {
+  position: relative; z-index: 6;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 5px 10px; border-radius: 99px;
+  background: var(--s1); border: 1px solid var(--bd-hi);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: 11px;
+}
+.float-bar[hidden] { display: none; }
+.fb-title { font-weight: 700; color: var(--em); margin-right: 2px; }
+.fb-x { background: none; border: none; color: var(--mu); font-size: 16px; line-height: 1; padding: 0 4px; }
+.fb-x:hover { color: var(--tx); }
+
+.rail-sep { height: 1px; background: var(--bd); margin: 2px 4px; }
+
+.mode-seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--bd); }
+.seg-btn {
+  border: none; background: transparent; color: var(--mu);
+  padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600;
+}
+.seg-btn.active { background: var(--em); color: #052e16; }
+
+/* Keymap Overlay Layer */
+.keymap-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.keymap-layer[hidden] { display: none; }
+.keymap-layer.editing {
+  pointer-events: auto; cursor: crosshair;
+  background: rgba(56, 189, 248, 0.08);
+  outline: 2px dashed rgba(56, 189, 248, 0.65); outline-offset: -3px;
+}
+.km-badge {
+  position: absolute; transform: translate(-50%, -50%);
+  min-width: 28px; height: 28px; padding: 0 6px; border-radius: 99px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font: 700 10.5px var(--mono); color: #fff;
+  background: rgba(14, 18, 27, 0.82); border: 2px solid var(--ac);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); pointer-events: none; user-select: none;
+}
+.km-badge.swipe { border-color: #dd2a7b; }
+.km-badge.fired { transform: translate(-50%, -50%) scale(1.22); background: var(--em); color: #052e16; border-color: #fff; }
+.keymap-layer.editing .km-badge { pointer-events: auto; cursor: pointer; }
+
+/* Modals */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center; background: rgba(4, 6, 10, 0.72);
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+  width: min(400px, 92vw); border-radius: 14px;
+  background: var(--s1); border: 1px solid var(--bd-hi);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7); overflow: hidden;
+}
+.modal-sm { width: min(320px, 90vw); }
+.modal-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 15px; background: var(--s2); border-bottom: 1px solid var(--bd); font-size: 13px;
+}
+.modal-body { padding: 14px 15px; display: flex; flex-direction: column; gap: 12px; }
+.set-group { display: flex; flex-direction: column; gap: 6px; }
+.set-label { font-size: 11.5px; color: var(--mu); font-weight: 600; }
+.set-sel { width: 100%; padding: 7px 9px; }
+.preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb-wait {
+  padding: 14px; border-radius: 10px; background: var(--bg);
+  border: 1.5px dashed var(--ac); font: 700 13px var(--mono); color: var(--ac);
+}
+
+@media (max-width: 1040px) {
+  .inst-tabs { max-width: 160px; }
+  .top-actions .btn span { display: none; }
+}

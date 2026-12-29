@@ -738,10 +738,13 @@
     state.pointerDown = null;
     const dist = Math.hypot(end.x - start.x, end.y - start.y);
     if (dist < 14) {
+      if (window.mumuTools) window.mumuTools.recordTap(Math.round((end.x / (state.deviceWidth || 540)) * 100), Math.round((end.y / (state.deviceHeight || 960)) * 100));
       if (!sendWsCmd({ type: 'tap', x: end.x, y: end.y })) {
         apiFetch(`/api/input/tap?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { x: end.x, y: end.y } }).catch(() => {});
       }
     } else {
+      const dw = state.deviceWidth || 540, dh = state.deviceHeight || 960;
+      if (window.mumuTools) window.mumuTools.recordSwipe(Math.round((start.x / dw) * 100), Math.round((start.y / dh) * 100), Math.round((end.x / dw) * 100), Math.round((end.y / dh) * 100), Math.min(1200, dt));
       const cmd = { type: 'swipe', x1: start.x, y1: start.y, x2: end.x, y2: end.y, duration_ms: Math.min(1200, dt) };
       if (!sendWsCmd(cmd)) {
         apiFetch(`/api/input/swipe?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: cmd }).catch(() => {});
@@ -751,6 +754,7 @@
 
   els.canvas.addEventListener('keydown', (ev) => {
     if (!state.connected || !state.serial || preview.active) return;
+    if (window.mumuTools && window.mumuTools.active.keymaps.length) return;
     const map = { Enter: 'ENTER', Backspace: 'DEL', Escape: 'BACK', Tab: 'TAB', ArrowUp: 'DPAD_UP', ArrowDown: 'DPAD_DOWN', ArrowLeft: 'DPAD_LEFT', ArrowRight: 'DPAD_RIGHT' };
     if (map[ev.key]) {
       ev.preventDefault();
@@ -766,11 +770,9 @@
   });
 
   $('btn-rotate').addEventListener('click', async () => {
-    if (preview.active) {
-      state.previewLandscape = !state.previewLandscape;
-      els.viewport.classList.toggle('landscape', state.previewLandscape);
-      els.viewport.style.aspectRatio = state.previewLandscape ? '16 / 9' : '9 / 16';
-      els.resLabel.textContent = state.previewLandscape ? '960×540' : '540×960';
+    if (window.mumuTools && (!state.connected || preview.active)) {
+      const next = window.mumuTools.active.mode === 'phone' ? 'game' : 'phone';
+      window.mumuTools.setOrientationMode(next);
       return;
     }
     if (!state.connected || !state.serial) return;
@@ -795,7 +797,7 @@
     } catch (e) { toast(e.message, 'err'); }
   });
 
-  $('btn-reconnect').addEventListener('click', () => connectBackend());
+  $('btn-reconnect')?.addEventListener('click', () => connectBackend());
   els.btnPreview.addEventListener('click', () => togglePreview());
   $('btn-start-preview').addEventListener('click', () => togglePreview(true));
   $('btn-open-connect').addEventListener('click', () => switchTab('connect'));
@@ -998,6 +1000,85 @@
     }
   });
 
+  // ---- Instagram Launcher & MuMu Tools ----
+  async function launchInstagram() {
+    if (state.connected && state.serial) {
+      try {
+        await apiFetch(`/api/apps/com.instagram.android/launch?serial=${encodeURIComponent(state.serial)}`, { method: 'POST' });
+        toast('Launched Instagram app', 'ok');
+        return;
+      } catch {
+        openStore('auto', 'com.instagram.android');
+        toast('Opening Instagram in store…', 'info');
+        return;
+      }
+    }
+    window.open('https://www.instagram.com/', 'clouddroid_ig', 'width=412,height=840,menubar=no,toolbar=no,location=yes,status=no');
+    toast('Opened Instagram in phone-sized window (connect ADB for native APK)', 'ok');
+  }
+
+  $('btn-ig-top').addEventListener('click', launchInstagram);
+  $('btn-open-ig-empty').addEventListener('click', launchInstagram);
+  $('btn-install-ig-store').addEventListener('click', () => openStore('auto', 'com.instagram.android'));
+  $('btn-apk-rail').addEventListener('click', () => els.apkInput.click());
+
+  function pctToDev(xp, yp) {
+    const dw = state.deviceWidth || 540, dh = state.deviceHeight || 960;
+    return { x: Math.round((xp / 100) * dw), y: Math.round((yp / 100) * dh) };
+  }
+  function ripplePct(xp, yp) {
+    const r = els.touchLayer.getBoundingClientRect();
+    spawnRipple(r.left + (xp / 100) * r.width, r.top + (yp / 100) * r.height);
+  }
+
+  if (window.MuMuTools) {
+    window.mumuTools = new window.MuMuTools({
+      sendTapPct: (xp, yp) => {
+        ripplePct(xp, yp);
+        if (state.connected && state.serial) {
+          const p = pctToDev(xp, yp);
+          if (!sendWsCmd({ type: 'tap', x: p.x, y: p.y })) {
+            apiFetch(`/api/input/tap?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: p }).catch(() => {});
+          }
+        }
+      },
+      sendSwipePct: (x1p, y1p, x2p, y2p, dur) => {
+        ripplePct(x1p, y1p);
+        setTimeout(() => ripplePct(x2p, y2p), Math.min(250, Math.round((dur || 220) / 2)));
+        if (state.connected && state.serial) {
+          const a = pctToDev(x1p, y1p), b = pctToDev(x2p, y2p);
+          const cmd = { type: 'swipe', x1: a.x, y1: a.y, x2: b.x, y2: b.y, duration_ms: dur || 220 };
+          if (!sendWsCmd(cmd)) {
+            apiFetch(`/api/input/swipe?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: cmd }).catch(() => {});
+          }
+        }
+      },
+      setMode: (mode, w, h, dpi) => {
+        applyOrientation(w, h);
+        els.resLabel.textContent = `${w}×${h} · ${dpi}dpi`;
+      },
+      setFps: (fps) => {
+        state.fps = fps;
+        els.streamFps.value = String(fps);
+        els.streamFpsVal.textContent = String(fps);
+        sendWsCmd({ type: 'set_fps', fps });
+      },
+      applyDisplay: async (w, h, dpi) => {
+        if (!state.connected || !state.serial) return;
+        try {
+          const res = await apiFetch(`/api/device/display?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { width: w, height: h, density: dpi } });
+          applyOrientation(res.width, res.height);
+        } catch (e) { toast(e.message, 'err'); }
+      },
+      resetDisplay: async () => {
+        if (!state.connected || !state.serial) return;
+        await apiFetch(`/api/device/display?serial=${encodeURIComponent(state.serial)}`, { method: 'POST', json: { reset: true } }).catch(() => {});
+      },
+      toast,
+    });
+  }
+
+  // Also avoid triggering global keymaps while typing on canvas when not editing
   // Init
   els.backendUrl.value = state.baseUrl;
   els.backendToken.value = state.token;
