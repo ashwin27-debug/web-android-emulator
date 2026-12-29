@@ -1,5 +1,5 @@
 {
-  "name": "CloudDroid (100% Free GitHub Codespaces)",
+  "name": "CloudDroid (Free GitHub Codespaces)",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
@@ -12,5 +12,5 @@
       "onAutoForward": "openBrowser"
     }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y adb"
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y adb curl openssl && chmod +x .devcontainer/*.sh"
 }
